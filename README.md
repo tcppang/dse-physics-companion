@@ -1,0 +1,89 @@
+# DSE Physics Companion
+
+A notes website for HKDSE Physics students. Students sign in with their school Google account (@plklsp.edu.hk), read short note cards, and rate each one **Again / Hard / Good / Easy**. The ratings decide when each card comes back for review, and each topic's checklist shows which cards are mastered.
+
+The first topic is **Heat and Gases**: 24 cards in four sections (temperature and internal energy, change of state, heat transfer, gases and kinetic theory). The cards include all 8 formulas from the formula guide, plus concept and experiment cards with exam-style model answers.
+
+## How the ratings work
+
+| Rating | Next review (first time) | Meaning for the student |
+|---|---|---|
+| Again | 10 minutes (also repeated later in the same session) | I didn't know it |
+| Hard | 1 day | I got there, with difficulty |
+| Good | 2 days | I knew it |
+| Easy | 4 days | Too easy |
+
+Each later Good or Easy rating pushes the next review further away (about 5 days, then 2 weeks, and so on). A card counts as **Mastered** when its latest rating is Good or Easy, and it has been rated Good or Easy on **two different days**. A single good rating can't fake mastery.
+
+Students can study in two ways:
+- **Study now** (Review mode): the app shows the recall question first, the student answers from memory and taps *Show the note*, then rates the card. Due cards come first, then up to 10 new cards.
+- **Read from the start**: the student reads cards in order and rates each one.
+
+## Try it on your computer (preview mode)
+
+While `firebase` is `null` in `public/js/config.js`, the app runs in preview mode. Sign-in isn't needed, and progress is saved only in that browser.
+
+```bash
+cd public
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+## Go live with school Google sign-in (about 20 minutes, free)
+
+The app uses **Firebase**, Google's free hosting and database service.
+
+1. Go to <https://console.firebase.google.com>, click **Create a project** and give it a name, e.g. `dse-physics`. Google Analytics isn't needed.
+2. **Add a web app**: on the project home page click the `</>` icon and register the app. Firebase shows a `firebaseConfig = { ... }` block. Copy those values into `public/js/config.js`, replacing `firebase: null`.
+3. **Turn on Google sign-in**: go to *Build → Authentication → Get started → Sign-in method → Google → Enable*, choose a support email, then Save.
+4. **Create the database**: go to *Build → Firestore Database → Create database*. Choose the location `asia-east2 (Hong Kong)` and start in **production mode**.
+5. **Deploy**: install [Node.js](https://nodejs.org) on your computer, then run:
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   cd physics-app
+   firebase use --add          # pick your project
+   firebase deploy             # uploads the site and the security rules
+   ```
+   Your site is now live at `https://<project-id>.web.app`.
+6. **Ask the school IT admin to allow the app.** Many Google Workspace for Education schools block students, especially those under 18, from signing in to apps the school hasn't approved. If students see "Access blocked" or "This app is blocked", the admin opens *Admin console → Security → Access and data control → API controls → Manage third-party app access*, adds the app (search for the OAuth client ID shown in Firebase under *Authentication → Settings*), and marks it **Trusted**.
+7. On each iPad, open the site in Safari, then tap **Share → Add to Home Screen**. The app then opens full-screen like a normal app.
+
+### Who can sign in
+
+- The sign-in page only offers `@plklsp.edu.hk` accounts. The app also checks the address after sign-in.
+- The database rules in `firestore.rules` enforce the same domain on the server, and each student can only read and write their own progress.
+- To let another account in (e.g. your personal Gmail for testing), add it to `extraAllowedEmails` in `config.js` **and** to the list in `firestore.rules`, then run `firebase deploy` again.
+
+### What is stored
+
+For each student: name, school email, last active time, and for each card the rating history (last 20 ratings), next review date and interval. Nothing else is stored.
+
+## Adding or editing notes
+
+All note content is in `public/js/content/heat-and-gases.js`. The comment at the top of that file lists the card fields. To add a topic, copy the file (e.g. `force-and-motion.js`), change the topic `id`, `title` and cards, and add a `<script>` line for it in `public/index.html`.
+
+**Never change a card's `id` after students start using it.** Progress is saved by id, so a changed id loses that card's ratings.
+
+Diagrams are drawn in `public/js/diagrams.js` as SVG. They follow the page's light/dark colours.
+
+## Files
+
+```
+public/index.html                  page shell
+public/css/style.css               styles (light and dark mode, iPad-first)
+public/js/config.js                ← your settings (domain, Firebase keys)
+public/js/srs.js                   review scheduler (Again/Hard/Good/Easy)
+public/js/store.js                 sign-in + saving progress
+public/js/app.js                   screens: home, checklist, card, review session
+public/js/diagrams.js              SVG diagrams
+public/js/content/heat-and-gases.js   the notes
+firestore.rules                    database security rules
+firebase.json                      hosting settings
+test-srs.js                        tests for the scheduler: node test-srs.js
+```
+
+## Next steps (planned)
+
+- MC practice: questions with a drawing pad, an "Are you confident?" question after each answer, and a mistake bank for re-practice.
+- Teacher dashboard: class progress per card and per question.
