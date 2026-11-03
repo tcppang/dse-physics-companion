@@ -11,7 +11,7 @@
     const hard = { "hg-explain-pressure": 0.35, "hg-kinetic-eq": 0.3, "hg-ek": 0.25, "hg-measure-l": 0.3, "hg-why-constant": 0.25,
       "hg-gas-graphs": 0.2, "hg-internal-energy": 0.2, "hg-measure-c": 0.2, "hg-kinetic-assumptions": 0.15, "hg-real-gas": 0.15 };
     const students = [];
-    const classes = ["5A", "5B"];
+    const classes = ["51 Phy", "52 Phy"];
     for (let i = 0; i < 24; i++) {
       const ability = 0.25 + rnd() * 0.7;
       const reach = Math.floor(topic.cards.length * Math.min(1, 0.15 + ability * 1.1 * rnd() + 0.2));
@@ -38,8 +38,8 @@
       });
     }
     // Two students who signed in but never rated anything
-    students.push({ uid: "sample-x1", name: "Sample student 25", email: "sample25@example.edu.hk", class: "5A", classNo: 13, lastActive: now - 9 * S.DAY, progress: {} });
-    students.push({ uid: "sample-x2", name: "Sample student 26", email: "sample26@example.edu.hk", class: "5B", classNo: 13, lastActive: 0, progress: {} });
+    students.push({ uid: "sample-x1", name: "Sample student 25", email: "sample25@example.edu.hk", class: "51 Phy", classNo: 13, lastActive: now - 9 * S.DAY, progress: {} });
+    students.push({ uid: "sample-x2", name: "Sample student 26", email: "sample26@example.edu.hk", class: "52 Phy", classNo: 13, lastActive: 0, progress: {} });
     return students;
   }
   window.SampleClass = { build };

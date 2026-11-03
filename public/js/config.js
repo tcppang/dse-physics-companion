@@ -17,7 +17,7 @@ window.APP_CONFIG = {
   extraAllowedEmails: [],
 
   // Classes students can choose from when they first sign in.
-  classes: ["4A", "4B", "4C", "4D", "5A", "5B", "5C", "5D", "6A", "6B", "6C", "6D"],
+  classes: ["41 Phy", "42 Phy", "51 Phy", "52 Phy", "61 Phy", "62 Phy"],
 
   // Paste the config from Firebase console → Project settings → Your apps → Web app.
   // Leave as null to run in preview mode (progress saved on this device only).

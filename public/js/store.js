@@ -61,7 +61,7 @@
         const updated = Math.max(0, ...Object.values(data).flatMap((cards) => Object.values(cards).map((s) => s.last || 0)));
         students.push({
           uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
-          class: (profile && profile.class) || "5A", classNo: (profile && profile.classNo) || 0,
+          class: (profile && profile.class) || "51 Phy", classNo: (profile && profile.classNo) || 0,
           lastActive: updated, progress: data
         });
         return { students, sample: true };

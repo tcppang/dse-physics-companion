@@ -123,7 +123,7 @@
     return `
       <div class="eyebrow">HKDSE Physics · Notes</div>
       <h1>Hi ${esc(first)}</h1>
-      ${profile ? `<p class="foot">Class ${esc(profile.class)}${profile.classNo ? ", no. " + esc(profile.classNo) : ""} · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button></p>` : ""}
+      ${profile ? `<p class="foot">${esc(profile.class)}${profile.classNo ? ", no. " + esc(profile.classNo) : ""} · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button></p>` : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
         <div class="today-nums">
