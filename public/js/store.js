@@ -1,57 +1,70 @@
 // Sign-in and progress storage.
-// With a Firebase config: Google sign-in (school domain only) + Firestore.
-// Without one: preview mode, progress kept in this browser's localStorage.
+// With a Firebase config: Google sign-in (school domain + teacher list) + Firestore.
+// Without one: preview mode, progress kept in this browser's localStorage, sample class for the teacher view.
+//
+// Firestore layout:
+//   users/{uid}                    { name, email, class, classNo, lastActive }
+//   users/{uid}/progress/{topicId} { cards: { cardId: srs state }, updated }
 (function () {
   const cfg = window.APP_CONFIG;
   const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+  const lower = (list) => (list || []).map((e) => e.toLowerCase());
 
+  function roleOf(email) {
+    return lower(cfg.teacherEmails).includes((email || "").toLowerCase()) ? "teacher" : "student";
+  }
   function emailAllowed(email) {
     email = (email || "").toLowerCase();
-    return email.endsWith("@" + cfg.allowedDomain) || (cfg.extraAllowedEmails || []).map(e => e.toLowerCase()).includes(email);
+    return email.endsWith("@" + cfg.allowedDomain) || lower(cfg.extraAllowedEmails).includes(email) || roleOf(email) === "teacher";
   }
+  const toMs = (ts) => (ts && ts.toMillis ? ts.toMillis() : typeof ts === "number" ? ts : 0);
 
   // ---------- Preview mode ----------
   function localStore() {
     const KEY = "dsepc-progress-v1";
     const USER_KEY = "dsepc-preview-user";
+    const PROFILE_KEY = "dsepc-preview-profile";
     let listener = () => {};
+    const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
+    const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
 
-    function readAll() {
-      try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
-    }
-    function writeAll(data) {
-      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage blocked: progress lasts this visit only */ }
-    }
-    let memory = readAll();
-
-    function currentUser() {
-      try { return JSON.parse(localStorage.getItem(USER_KEY)); } catch (e) { return memory.__user || null; }
-    }
+    let data = read(KEY, {});
+    let profile = read(PROFILE_KEY, null);
+    let user = read(USER_KEY, null);
 
     return {
       mode: "preview",
-      onUser(fn) { listener = fn; setTimeout(() => fn(currentUser()), 0); },
-      async signIn() {
-        const user = { uid: "preview", name: "Preview Student", email: "student@" + cfg.allowedDomain };
-        memory.__user = user;
-        try { localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch (e) {}
+      onUser(fn) { listener = fn; setTimeout(() => fn(user), 0); },
+      async signIn(role = "student") {
+        user = role === "teacher"
+          ? { uid: "preview-teacher", name: "Preview Teacher", email: "teacher@" + cfg.allowedDomain, role: "teacher" }
+          : { uid: "preview", name: "Preview Student", email: "student@" + cfg.allowedDomain, role: "student" };
+        write(USER_KEY, user);
         listener(user);
       },
       async signOut() {
-        memory.__user = null;
+        user = null;
         try { localStorage.removeItem(USER_KEY); } catch (e) {}
         listener(null);
       },
-      async loadTopic(topicId) { return { ...(memory[topicId] || {}) }; },
+      async getProfile() { return profile; },
+      async saveProfile(p) { profile = { ...(profile || {}), ...p }; write(PROFILE_KEY, profile); },
+      async loadTopic(topicId) { return { ...(data[topicId] || {}) }; },
       async saveCard(topicId, cardId, state) {
-        memory[topicId] = { ...(memory[topicId] || {}), [cardId]: state };
-        const { __user, ...rest } = memory;
-        writeAll(rest);
+        data[topicId] = { ...(data[topicId] || {}), [cardId]: state };
+        write(KEY, data);
       },
-      async resetTopic(topicId) {
-        delete memory[topicId];
-        const { __user, ...rest } = memory;
-        writeAll(rest);
+      async resetTopic(topicId) { delete data[topicId]; write(KEY, data); },
+      async loadClassData() {
+        const students = window.SampleClass ? window.SampleClass.build() : [];
+        // Include this device's own preview-student progress as one real row.
+        const updated = Math.max(0, ...Object.values(data).flatMap((cards) => Object.values(cards).map((s) => s.last || 0)));
+        students.push({
+          uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
+          class: (profile && profile.class) || "5A", classNo: (profile && profile.classNo) || 0,
+          lastActive: updated, progress: data
+        });
+        return { students, sample: true };
       }
     };
   }
@@ -91,7 +104,7 @@
               user = null;
               return fn(null, "Please sign in with your school account (@" + cfg.allowedDomain + "). " + u.email + " is not allowed.");
             }
-            user = { uid: u.uid, name: u.displayName || u.email, email: u.email };
+            user = { uid: u.uid, name: u.displayName || u.email, email: u.email, role: roleOf(u.email) };
             f.setDoc(f.doc(db, "users", u.uid), {
               name: user.name, email: user.email, lastActive: f.serverTimestamp()
             }, { merge: true }).catch(() => {});
@@ -102,7 +115,7 @@
       async signIn() {
         const { auth, a } = await load();
         const provider = new a.GoogleAuthProvider();
-        provider.setCustomParameters({ hd: cfg.allowedDomain, prompt: "select_account" });
+        provider.setCustomParameters({ prompt: "select_account" });
         try {
           await a.signInWithPopup(auth, provider);
         } catch (e) {
@@ -114,6 +127,16 @@
       async signOut() {
         const { auth, a } = await load();
         await a.signOut(auth);
+      },
+      async getProfile() {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "users", user.uid));
+        const d = snap.exists() ? snap.data() : {};
+        return d.class ? { class: d.class, classNo: d.classNo } : null;
+      },
+      async saveProfile(p) {
+        const { db, f } = await load();
+        await f.setDoc(f.doc(db, "users", user.uid), p, { merge: true });
       },
       async loadTopic(topicId) {
         const { db, f } = await load();
@@ -129,6 +152,28 @@
       async resetTopic(topicId) {
         const { db, f } = await load();
         await f.deleteDoc(f.doc(db, "users", user.uid, "progress", topicId));
+      },
+      // Teacher only (enforced by firestore.rules): every student's profile and progress.
+      async loadClassData() {
+        const { db, f } = await load();
+        const [users, progress] = await Promise.all([
+          f.getDocs(f.collection(db, "users")),
+          f.getDocs(f.collectionGroup(db, "progress"))
+        ]);
+        const byUid = {};
+        users.forEach((d) => {
+          const u = d.data();
+          if (roleOf(u.email) === "teacher") return;
+          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), progress: {} };
+        });
+        progress.forEach((d) => {
+          const uid = d.ref.parent.parent.id;
+          const s = byUid[uid];
+          if (!s) return;
+          s.progress[d.id] = d.data().cards || {};
+          s.lastActive = Math.max(s.lastActive, toMs(d.data().updated));
+        });
+        return { students: Object.values(byUid), sample: false };
       }
     };
   }

@@ -16,6 +16,8 @@
   const progress = {};          // topicId -> { cardId: srs state }
   let view = { name: "loading" };
   let session = null;
+  let profile = null;
+  const dash = { fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
 
   document.title = cfg.appName;
   $("brand-name").textContent = cfg.appName;
@@ -100,11 +102,14 @@
       <h1>${cfg.appName}</h1>
       <p>Notes for HKDSE Physics, one idea per card. Rate each card Again, Hard, Good or Easy, and the app tells you what to review and when.</p>
       ${loginError ? `<p class="error">${loginError}</p>` : ""}
-      <button class="btn gbtn" id="signin" type="button">
+      ${preview ? `<div class="row">
+        <button class="btn" id="signin" data-role="student" type="button">Try as a student</button>
+        <button class="btn btn-line" id="signin-teacher" data-role="teacher" type="button">Try as a teacher</button>
+      </div>` : `<button class="btn gbtn" id="signin" type="button">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.9 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
-        ${preview ? "Try the preview" : "Sign in with your school Google account"}
-      </button>
-      <p class="foot">${preview ? "Preview mode: no sign-in needed; progress stays on this device." : `Use your @${cfg.allowedDomain} account.`}</p>
+        Sign in with Google
+      </button>`}
+      <p class="foot">${preview ? "Preview mode: no sign-in needed; progress stays on this device. The teacher view shows a sample class." : `Students: use your @${cfg.allowedDomain} account. Teachers: use the account your administrator added.`}</p>
     </section>`;
   }
 
@@ -118,6 +123,7 @@
     return `
       <div class="eyebrow">HKDSE Physics · Notes</div>
       <h1>Hi ${esc(first)}</h1>
+      ${profile ? `<p class="foot">Class ${esc(profile.class)}${profile.classNo ? ", no. " + esc(profile.classNo) : ""} · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button></p>` : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
         <div class="today-nums">
@@ -279,18 +285,82 @@
     </section>`;
   }
 
+  function viewProfile() {
+    const p = profile || {};
+    return `<section class="login">
+      <div class="eyebrow">One-time setup</div>
+      <h1>Which class are you in?</h1>
+      <p>Your teacher uses this to see how your class is doing.</p>
+      <form id="profile-form" class="profile-form">
+        <label class="field"><span>Class</span>
+          <select id="p-class" required>
+            <option value="">Choose…</option>
+            ${cfg.classes.map((c) => `<option${p.class === c ? " selected" : ""}>${c}</option>`).join("")}
+          </select></label>
+        <label class="field"><span>Class number</span>
+          <input id="p-no" type="number" inputmode="numeric" min="1" max="45" required value="${p.classNo || ""}"></label>
+        <button class="btn" type="submit">Save and continue</button>
+      </form>
+    </section>`;
+  }
+
+  async function loadDash() {
+    dash.loading = true; dash.error = "";
+    render();
+    try { dash.data = await Store.loadClassData(); }
+    catch (e) { dash.error = "Could not load class data (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules, then try again."; }
+    dash.loading = false;
+    render();
+  }
+
   function render() {
     $("topbar").hidden = !user;
+    $("teacher-nav").hidden = !(user && user.role === "teacher");
+    document.querySelectorAll("#teacher-nav [data-act]").forEach((b) => b.classList.toggle("on", (b.dataset.act === "dash") === (view.name === "dash")));
     if (user) $("who-name").textContent = user.email;
     const v = view.name;
+    $app.classList.toggle("wide", v === "dash");
+    document.querySelector(".topbar-in").classList.toggle("wide", v === "dash");
     $app.innerHTML =
       v === "loading" ? `<p class="foot">Loading…</p>` :
       v === "login" ? viewLogin() :
+      v === "profile" ? viewProfile() :
+      v === "dash" ? window.Dashboard.html(dash) :
       v === "home" ? viewHome() :
       v === "topic" ? viewTopic() :
       v === "card" ? viewCard() :
       v === "session" ? viewSession() :
       v === "done" ? viewDone() : "";
+  }
+
+  function handleDash(act, el) {
+    const keepScroll = act === "d-tab" || act === "d-sort";
+    if (act === "d-tab") dash.tab = el.dataset.tab;
+    if (act === "d-sort") {
+      dash.dir = dash.sort === el.dataset.key ? -dash.dir : (["class", "name"].includes(el.dataset.key) ? 1 : -1);
+      dash.sort = el.dataset.key;
+    }
+    if (act === "d-student") { dash.fromCard = dash.card; dash.student = el.dataset.uid; dash.card = null; }
+    if (act === "d-card") { dash.card = el.dataset.card; dash.student = null; }
+    if (act === "d-back") {
+      // from a student opened via a card, go back to that card; otherwise to the overview
+      if (dash.student && dash.fromCard) { dash.student = null; dash.card = dash.fromCard; dash.fromCard = null; }
+      else { dash.student = dash.card = null; }
+    }
+    if (act === "d-refresh") return loadDash();
+    if (act === "d-csv") return downloadCsv();
+    if (keepScroll) render(); else go({ name: "dash" });
+  }
+
+  function downloadCsv() {
+    const blob = new Blob([window.Dashboard.csv(dash)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${dash.topic}-${dash.cls === "all" ? "all-classes" : dash.cls}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   let busy = false;
@@ -322,7 +392,13 @@
 
   // ---------- events ----------
   async function handle(act, el) {
-    if (act === "home") return go({ name: "home" });
+    if (act === "home") {
+      if (user.role === "teacher" && !progress[TOPICS[0].id]) await loadProgress();
+      return go({ name: "home" });
+    }
+    if (act === "profile") return go({ name: "profile" });
+    if (act === "dash") { dash.student = dash.card = null; go({ name: "dash" }); return dash.data ? null : loadDash(); }
+    if (act.startsWith("d-")) return handleDash(act, el);
     if (act === "topic") return go({ name: "topic", topic: el.dataset.topic });
     if (act === "card") return el.dataset.card && go({ name: "card", topic: el.dataset.topic, card: el.dataset.card });
     if (act === "start-all" || act === "start-topic") {
@@ -372,21 +448,53 @@
   $("signout").addEventListener("click", () => Store.signOut());
 
   document.addEventListener("click", async (e) => {
-    if (!e.target.closest("#signin")) return;
+    const btn = e.target.closest("#signin, #signin-teacher");
+    if (!btn) return;
     loginError = "";
-    try { await Store.signIn(); }
+    try { await Store.signIn(btn.dataset.role); }
     catch (err) { loginError = "Sign-in failed (" + (err.code || err.message) + "). Please try again."; go({ name: "login" }); }
   });
 
   Store.onUser(async (u, err) => {
     user = u;
     if (!u) {
+      // forget the previous person's data (shared iPads)
+      Object.keys(progress).forEach((k) => delete progress[k]);
+      profile = null; session = null;
+      Object.assign(dash, { data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null });
       loginError = err || "";
       return go({ name: "login" });
     }
     go({ name: "loading" });
+    if (u.role === "teacher") {
+      go({ name: "dash" });
+      return loadDash();
+    }
+    try { profile = await Store.getProfile(); } catch (e) { profile = null; }
     await loadProgress();
-    go({ name: "home" });
+    go(profile ? { name: "home" } : { name: "profile" });
+  });
+
+  document.addEventListener("submit", async (e) => {
+    if (e.target.id !== "profile-form") return;
+    e.preventDefault();
+    const p = { class: $("p-class").value, classNo: parseInt($("p-no").value, 10) || 0 };
+    try { await Store.saveProfile(p); profile = p; go({ name: "home" }); }
+    catch (err) { toast("Could not save. Check your internet connection."); }
+  });
+
+  // Dashboard filters
+  document.addEventListener("input", (e) => {
+    const k = e.target.dataset && e.target.dataset.input;
+    if (!k) return;
+    dash[k] = e.target.value;
+    const id = e.target.id, pos = e.target.selectionStart;
+    render();
+    const again = $(id);
+    if (again) { again.focus(); if (pos != null && again.setSelectionRange) try { again.setSelectionRange(pos, pos); } catch (err) {} }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches("tr.click")) e.target.click();
   });
 
   function esc(s) {

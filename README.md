@@ -4,6 +4,31 @@ A notes website for HKDSE Physics students. Students sign in with their school G
 
 The first topic is **Heat and Gases**: 24 cards in four sections (temperature and internal energy, change of state, heat transfer, gases and kinetic theory). The cards include all 8 formulas from the formula guide, plus concept and experiment cards with exam-style model answers.
 
+## Two roles: student and teacher
+
+| | Student | Teacher |
+|---|---|---|
+| Signs in with | school Google account (@plklsp.edu.hk) | an email on the teacher list (school or personal Google account) |
+| First sign-in | chooses class and class number (once; can change later) | nothing to set up |
+| Sees | notes, ratings, own checklist | **class dashboard**, plus the notes |
+| Can read | only their own progress | every student's progress (read-only) |
+
+### Making someone a teacher
+
+Add their email in **two** places, then deploy again:
+1. `teacherEmails` in `public/js/config.js`. This decides which screen they see.
+2. The list inside `isTeacher()` in `firestore.rules`. This is what actually gives access to student data, so a student can't make themselves a teacher.
+
+### The teacher dashboard
+
+- **Summary:** number of students, how many were active in the last 7 days, average % of cards mastered, ratings this week, and how many haven't started.
+- **Hardest cards:** every card sorted by the share of students whose latest rating was Again or Hard, with a coloured bar of the latest ratings and the total Again presses. Re-teach the cards at the top. Tap a card to see which students rated it Again or Hard, or haven't rated it.
+- **Students:** class, number, name, cards mastered, cards still learning, overdue reviews, ratings in the last 7 days, and last active. Each column is sortable. Tap a student for a card-by-card breakdown.
+- **Filters:** by class, and search by name or email.
+- **Download CSV:** opens in Excel, with one row per student and their latest rating on every card.
+
+The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
+
 ## How the ratings work
 
 | Rating | Next review (first time) | Meaning for the student |
@@ -21,7 +46,7 @@ Students can study in two ways:
 
 ## Try it on your computer (preview mode)
 
-While `firebase` is `null` in `public/js/config.js`, the app runs in preview mode. Sign-in isn't needed, and progress is saved only in that browser.
+While `firebase` is `null` in `public/js/config.js`, the app runs in preview mode. Sign-in isn't needed, and progress is saved only in that browser. The login page offers **Try as a student** and **Try as a teacher**. The teacher view shows a made-up sample class (clearly labelled), plus any ratings you made as the preview student on the same device.
 
 ```bash
 cd public
@@ -57,7 +82,7 @@ The app uses **Firebase**, Google's free hosting and database service.
 
 ### What is stored
 
-For each student: name, school email, last active time, and for each card the rating history (last 20 ratings), next review date and interval. Nothing else is stored.
+For each student: name, school email, class and class number, last active time, and for each card the rating history (last 20 ratings), next review date and interval. Nothing else is stored. Only the student and the accounts on the teacher list can read it.
 
 ## Adding or editing notes
 
@@ -75,7 +100,9 @@ public/css/style.css               styles (light and dark mode, iPad-first)
 public/js/config.js                ← your settings (domain, Firebase keys)
 public/js/srs.js                   review scheduler (Again/Hard/Good/Easy)
 public/js/store.js                 sign-in + saving progress
-public/js/app.js                   screens: home, checklist, card, review session
+public/js/app.js                   screens: sign-in, class setup, home, checklist, card, review session
+public/js/dashboard.js             teacher dashboard and CSV export
+public/js/sample-class.js          made-up class for preview mode only
 public/js/diagrams.js              SVG diagrams
 public/js/content/heat-and-gases.js   the notes
 firestore.rules                    database security rules
@@ -86,4 +113,4 @@ test-srs.js                        tests for the scheduler: node test-srs.js
 ## Next steps (planned)
 
 - MC practice: questions with a drawing pad, an "Are you confident?" question after each answer, and a mistake bank for re-practice.
-- Teacher dashboard: class progress per card and per question.
+- Dashboard: add MC results (most common wrong option, confident-but-wrong answers) once practice questions exist.

@@ -1,30 +1,46 @@
 rules_version = '2';
 
-// Students can only read and write their own progress, and only with a school account.
+// Students: read and write only their own profile and progress, with a school account.
+// Teachers: read every student's profile and progress (for the dashboard). Teachers cannot change student data.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Accounts outside the school domain that may still sign in (keep in step with extraAllowedEmails in public/js/config.js).
-    function extraAllowed() {
-      return request.auth.token.email in [];
-    }
-
-    function isSchoolUser() {
+    // Teacher accounts. Keep in step with teacherEmails in public/js/config.js.
+    // This list is what actually grants access to student data.
+    function isTeacher() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && (request.auth.token.email.matches('.*@plklsp[.]edu[.]hk$') || extraAllowed());
+        && request.auth.token.email.lower() in ['teacher@plklsp.edu.hk'];
+    }
+
+    // Other non-school accounts allowed to sign in (keep in step with extraAllowedEmails in config.js).
+    function extraAllowed() {
+      return request.auth.token.email.lower() in [];
+    }
+
+    function isSignedInUser() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (request.auth.token.email.lower().matches('.*@plklsp[.]edu[.]hk$') || extraAllowed() || isTeacher());
     }
 
     function isOwner(uid) {
-      return isSchoolUser() && request.auth.uid == uid;
+      return isSignedInUser() && request.auth.uid == uid;
     }
 
     match /users/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid) || isTeacher();
+      allow write: if isOwner(uid);
 
       match /progress/{topicId} {
-        allow read, write: if isOwner(uid);
+        allow read: if isOwner(uid) || isTeacher();
+        allow write: if isOwner(uid);
       }
+    }
+
+    // Lets the dashboard load every student's progress in one query.
+    match /{path=**}/progress/{topicId} {
+      allow read: if isTeacher();
     }
   }
 }
