@@ -28,7 +28,7 @@
       const u = byEmail[r.email];
       delete byEmail[r.email];
       return {
-        uid: u ? u.uid : "email:" + r.email, email: r.email, name: r.nameEn || r.email, nameZh: r.nameZh || "",
+        uid: u ? u.uid : "email:" + r.email, email: r.email, firstLogin: u ? u.firstLogin : 0, name: r.nameEn || r.email, nameZh: r.nameZh || "",
         class: r.group || r.class || "", homeroom: r.class || "", classNo: r.classNo || 0, studentId: r.studentId || "",
         lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, activity: u ? u.activity || {} : {}, signedIn: !!u, onRoster: true
       };
@@ -131,6 +131,8 @@
     </div>`;
   }
 
+  // when the student first signed in (0 = never): a roster student who never signed in has no First login badge
+  const signedInAt = (st) => (st.signedIn === false ? 0 : st.firstLogin || st.lastActive || 1);
   const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
 
   // ---------- views ----------
@@ -142,7 +144,7 @@
     const rows = list.map((st) => ({
       st, c: studentStats(st, topic, now),
       streak: window.Streak.compute(st.activity, goal, now),
-      badges: window.Badges.evaluate(st.progress, st.activity, window.TOPICS, goal, now).filter((b) => b.earned).length
+      badges: window.Badges.evaluate(st.progress, st.activity, window.TOPICS, goal, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length
     }));
     const onStreak = rows.filter((r) => r.streak.current >= 3).length;
     const active = rows.filter((r) => r.c.last > now - WEEK).length;
@@ -242,7 +244,7 @@
       <p class="foot">${esc(st.email)}${st.studentId ? " · " + esc(st.studentId) : ""} · ${st.signedIn === false ? "has not signed in yet" : "last active " + ago(c.last, now).toLowerCase()}</p>
       <section class="tiles">
         ${(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
-          const nb = window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now).filter((b) => b.earned).length;
+          const nb = window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length;
           return tile(sk.current + " day" + (sk.current === 1 ? "" : "s"), "current streak", `best ${sk.best} · ${nb} badges`); })()}
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
         ${tile(c.learning, "cards still learning", "last rated Again or Not sure")}
@@ -415,7 +417,7 @@
       const cards = (st.progress || {})[topic.id] || {};
       return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
         ...(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
-          return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now).filter((b) => b.earned).length]; })(),
+          return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length]; })(),
         c.last ? new Date(c.last).toISOString().slice(0, 10) : "",
         ...topic.cards.map((card) => (cards[card.id] ? RATING_LABEL[cards[card.id].lastRating] : ""))];
     });

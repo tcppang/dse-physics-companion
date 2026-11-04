@@ -33,6 +33,10 @@
       <rect x="11" y="17" width="4" height="14" rx="1.5" fill="currentColor" opacity=".6"/><rect x="33" y="17" width="4" height="14" rx="1.5" fill="currentColor" opacity=".6"/>`,
     explorer: `<circle cx="24" cy="24" r="18" ${SW} stroke-width="2.5"/><path d="M24 9l5 15h-10z" fill="currentColor"/><path d="M24 39l5-15h-10z" fill="currentColor" opacity=".4"/>`,
     comeback: `<path d="M37 26a13 13 0 1 1-4.2-10" ${SW}/><path d="M35 6v10h-10" ${SW}/>`,
+    // first login: a door opening onto sparkles
+    "first-login": `<path d="M10 43V7h20v36" ${SW} stroke-width="2.5"/><path d="M10 7l14 4v34l-14-2z" fill="currentColor" opacity=".85"/>
+      <circle cx="20" cy="27" r="1.8" fill="var(--surface)"/>
+      <path d="M38 6v8M34 10h8M41 22v6M38 25h6M33 33v4M31 35h4" ${SW} stroke-width="2.2"/>`,
     flag: `<path d="M12 44V5" ${SW}/><path d="M13 6h24l-6 8 6 8H13z" fill="currentColor"/>`
   };
 
@@ -42,7 +46,7 @@
 
   // Medal: coloured ring, picture in the middle, optional number tag at the bottom.
   function medal(b, size = 64) {
-    const pic = b.id.startsWith("unit-") ? b.id.slice(5) : b.id === "explorer" || b.id === "comeback" ? b.id : b.cat;
+    const pic = b.id.startsWith("unit-") ? b.id.slice(5) : ["explorer", "comeback", "first-login"].includes(b.id) ? b.id : b.cat;
     const unitCls = b.id.startsWith("unit-") ? " u-" + pic : "";
     const tag = { "★": "ALL", "✓": "", "f": "", "↺": "" }[b.glyph] ?? b.glyph;
     const fullTag = b.id === "formula-all" ? "ALL" : b.id.startsWith("qc-") || b.id.startsWith("formula-") ? String(b.goal) : tag;

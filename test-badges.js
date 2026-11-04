@@ -22,10 +22,11 @@ TOPICS[0].cards.slice(0, 12).forEach((c) => {
   heat[c.id] = s;
 });
 const activity = { [d(-2)]: 6, [d(-1)]: 5, [d(0)]: 12, [d(-12)]: 5 };   // 3-day streak + a comeback
-list = B.evaluate({ heat }, activity, TOPICS, 5, now);
+list = B.evaluate({ heat }, activity, TOPICS, 5, now, { firstLogin: now - 20 * S.DAY });
 const got = list.filter((b) => b.earned).map((b) => b.id);
 console.log("earned:", got.join(" "));
-for (const id of ["streak-3", "mastered-1", "mastered-10", "qc-10", "comeback"]) assert.ok(got.includes(id), id);
+assert.ok(!B.evaluate({}, {}, TOPICS, 5, now).find((b) => b.id === "first-login").earned, "no first login before signing in");
+for (const id of ["first-login", "streak-3", "mastered-1", "mastered-10", "qc-10", "comeback"]) assert.ok(got.includes(id), id);
 assert.ok(!got.includes("streak-7") && !got.includes("mastered-25") && !got.includes("explorer"));
 const unit = list.find((b) => b.id === "unit-heat");
 console.log("unit-heat progress:", unit.value, "/", unit.goal);

@@ -65,10 +65,11 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 - **Streak savers:** every 7 days in a row earns one (keep up to 2). A saver is used automatically on a missed day, so one sick day doesn't wipe out a month.
 - A pop-up celebrates reaching the daily goal.
 
-**Badges (29).**
+**Badges (30).**
 
 | Group | Badges |
 |---|---|
+| Getting started | First login (earned the first time the app is opened, with a welcome pop-up) |
 | Streaks | 3, 7, 14, 30, 50 and 100 days |
 | Cards mastered | 1, 10, 25, 50, 100, 200, all |
 | Units | 80% of each unit mastered |
@@ -198,7 +199,7 @@ firestore.rules                    database security rules
 firebase.json                      hosting settings
 test-srs.js, test-streak.js, test-badges.js   tests: node test-srs.js (etc.)
 public/js/streak.js                daily streak and streak savers
-public/js/badges.js                the 29 badges
+public/js/badges.js                the 30 badges
 public/js/art.js                   unit icons, badge artwork, journey map
 ```
 

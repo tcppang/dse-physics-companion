@@ -9,6 +9,8 @@
     const total = topics.reduce((a, t) => a + t.cards.length, 0);
     const formulas = topics.reduce((a, t) => a + t.cards.filter((c) => c.kind === "formula").length, 0);
     const list = [];
+    list.push({ id: "first-login", cat: "start", title: "First login", glyph: "", goal: 1,
+      desc: "Open the app for the first time. Welcome!", value: (c) => (c.firstLogin ? 1 : 0) });
     const streak = [[3, "3-day streak"], [7, "One week"], [14, "Two weeks"], [30, "30 days"], [50, "50 days"], [100, "100 days"]];
     streak.forEach(([n, title]) => list.push({ id: "streak-" + n, cat: "streak", title, glyph: String(n), goal: n,
       desc: `Reach your daily goal ${n} days in a row.`, value: (c) => c.streak.best }));
@@ -35,8 +37,9 @@
     return list;
   }
 
-  function context(progress, activity, topics, goal, now) {
-    const c = { mastered: 0, formulaMastered: 0, qcRight: 0, reviews: 0, unitMastered: {}, unitsTried: 0, comebacks: 0 };
+  // extra.firstLogin: time of the student's first sign-in (0 or missing = never signed in)
+  function context(progress, activity, topics, goal, now, extra) {
+    const c = { mastered: 0, formulaMastered: 0, qcRight: 0, reviews: 0, unitMastered: {}, unitsTried: 0, comebacks: 0, firstLogin: (extra && extra.firstLogin) || 0 };
     topics.forEach((t) => {
       const cards = (progress || {})[t.id] || {};
       let tried = false, m = 0;
@@ -61,15 +64,15 @@
     return c;
   }
 
-  function evaluate(progress, activity, topics, goal, now) {
-    const ctx = context(progress, activity, topics, goal, now);
+  function evaluate(progress, activity, topics, goal, now, extra) {
+    const ctx = context(progress, activity, topics, goal, now, extra);
     return defs(topics).map((b) => {
       const v = Math.min(b.value(ctx), b.goal);
       return { id: b.id, cat: b.cat, title: b.title, desc: b.desc, glyph: b.glyph, goal: b.goal, value: v, earned: v >= b.goal };
     });
   }
 
-  const CAT_LABEL = { streak: "Streaks", mastery: "Cards mastered", unit: "Units", formula: "Formulas", qc: "Quick checks", effort: "Effort", extra: "Special" };
+  const CAT_LABEL = { start: "Getting started", streak: "Streaks", mastery: "Cards mastered", unit: "Units", formula: "Formulas", qc: "Quick checks", effort: "Effort", extra: "Special" };
   const api = { evaluate, CAT_LABEL };
   root.Badges = api;
   if (typeof module !== "undefined") module.exports = api;

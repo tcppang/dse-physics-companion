@@ -554,3 +554,4 @@ button { -webkit-user-select: none; user-select: none; }
   .j-you { transition: transform 0.8s ease; }
 }
 @media (hover: hover) { .j-stop:hover .j-bg { stroke: var(--u); stroke-width: 3; } }
+.medal.c-start { --c: var(--good); }

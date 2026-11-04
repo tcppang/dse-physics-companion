@@ -25,6 +25,8 @@
   let session = null;
   let profile = null;
   let activity = {};            // { "2026-11-04": cards rated that day }
+  let firstLoginAt = 0;         // when this student first opened the app
+  let welcomePending = false;   // show the First login badge after the first screen appears
   const dash = { sub: "all", fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
 
   document.title = cfg.appName;
@@ -96,7 +98,7 @@
 
   // ---------- streak and badges ----------
   const streakNow = () => window.Streak.compute(activity, cfg.dailyGoal, Date.now());
-  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now());
+  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now(), { firstLogin: firstLoginAt });
   const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
 
   const medal = (b, size = 64) => window.Art.medal(b, size);
@@ -243,6 +245,7 @@
       <h1>Hi ${esc(first)}</h1>
       ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`}</p>` : ""}
       ${user.role === "student" ? streakPanel() : ""}
+      ${user.role === "student" ? badgeStrip() : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
         <div class="today-nums">
@@ -254,7 +257,6 @@
           <button class="btn" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, Math.min(fresh, cfg.newCardsPerSession)) : "All done for today"}</button>
         </div>
       </section>
-      ${user.role === "student" ? badgeStrip() : ""}
       ${journeyMap(all)}
       <section class="topic-list" aria-labelledby="topics-h">
         <h2 id="topics-h">Units</h2>
@@ -733,7 +735,7 @@
     if (!u) {
       // forget the previous person's data (shared iPads)
       Object.keys(progress).forEach((k) => delete progress[k]);
-      profile = null; session = null; activity = {};
+      profile = null; session = null; activity = {}; firstLoginAt = 0; welcomePending = false;
       Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
       loginError = err || "";
       return go({ name: "login" });
@@ -755,14 +757,29 @@
       try { profile = await Store.getProfile(); } catch (e) { profile = null; }
     }
     await loadProgress();
+    try {
+      const fl = await Store.firstLogin();
+      firstLoginAt = fl.at;
+      welcomePending = fl.first;
+    } catch (e) { firstLoginAt = Date.now(); }
     go(profile ? { name: "home" } : { name: "profile" });
+    if (profile) showWelcome();
   });
+
+  // Welcome pop-up with the First login badge (once per student, the first time they open the app).
+  function showWelcome() {
+    if (!welcomePending) return;
+    welcomePending = false;
+    const b = badgesNow().find((x) => x.id === "first-login");
+    celebrate(`${medal(b, 96)}<b class="cel-title">Welcome! Your first badge</b><span>You earned <b>First login</b> just by opening the app. ${badgesNow().length - 1} more to collect.</span>
+      <button class="btn" data-act="badges" type="button">See my badges</button>`);
+  }
 
   document.addEventListener("submit", async (e) => {
     if (e.target.id !== "profile-form") return;
     e.preventDefault();
     const p = { class: $("p-class").value, classNo: parseInt($("p-no").value, 10) || 0 };
-    try { await Store.saveProfile(p); profile = p; go({ name: "home" }); }
+    try { await Store.saveProfile(p); profile = p; go({ name: "home" }); showWelcome(); }
     catch (err) { toast("Could not save. Check your internet connection."); }
   });
 

@@ -28,6 +28,7 @@
     const PROFILE_KEY = "dsepc-preview-profile";
     const ROSTER_KEY = "dsepc-preview-roster";
     const ACT_KEY = "dsepc-preview-activity";
+    const FIRST_KEY = "dsepc-preview-first-login";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -55,6 +56,14 @@
       },
       async getProfile() { return profile; },
       // Preview never blocks the preview student, so report no list.
+      async firstLogin() {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "users", user.uid));
+        const at = snap.exists() ? toMs(snap.data().firstLogin) : 0;
+        if (at) return { at, first: false };
+        await f.setDoc(f.doc(db, "users", user.uid), { firstLogin: f.serverTimestamp() }, { merge: true });
+        return { at: Date.now(), first: true };
+      },
       async loadActivity() {
         const { db, f } = await load();
         const snap = await f.getDoc(f.doc(db, "users", user.uid));
@@ -68,6 +77,13 @@
       async getRosterEntry() { return { entry: null, rosterExists: false }; },
       async loadRoster() { return roster; },
       async loadActivity() { return { ...activity }; },
+      // { at: time of the first sign-in, first: true if that is right now }
+      async firstLogin() {
+        const at = read(FIRST_KEY, 0);
+        if (at) return { at, first: false };
+        const now = Date.now(); write(FIRST_KEY, now);
+        return { at: now, first: true };
+      },
       async bumpActivity(day) { activity[day] = (activity[day] || 0) + 1; write(ACT_KEY, activity); },
       async saveRoster(entries) { roster = entries; write(ROSTER_KEY, roster); },
       async saveProfile(p) { profile = { ...(profile || {}), ...p }; write(PROFILE_KEY, profile); },
@@ -85,7 +101,7 @@
         students.push({
           uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
           class: (profile && profile.class) || "51-PHY", classNo: (profile && profile.classNo) || 0,
-          lastActive: updated, progress: data, activity
+          lastActive: updated, progress: data, activity, firstLogin: read(FIRST_KEY, 0)
         });
         return { students, roster, sample: !roster.length, preview: true };
       }
@@ -216,7 +232,7 @@
         users.forEach((d) => {
           const u = d.data();
           if (roleOf(u.email) === "teacher") return;
-          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), progress: {}, activity: u.activity || {} };
+          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), firstLogin: toMs(u.firstLogin) || toMs(u.lastActive), progress: {}, activity: u.activity || {} };
         });
         progress.forEach((d) => {
           const uid = d.ref.parent.parent.id;
