@@ -4,7 +4,7 @@
   const S = root.SRS, St = root.Streak;
 
   // ---------- XP and levels ----------
-  const XP = { review: 10, quickCheck: 5, dueReview: 5, dailyGoal: 20, quest: 50, boss: 100 };
+  const XP = { review: 10, quickCheck: 5, dueReview: 5, dailyGoal: 20, quest: 50, boss: 100, amend: 15 };
   const reviewXP = (qcRight, wasDue) => XP.review + (qcRight ? XP.quickCheck : 0) + (wasDue ? XP.dueReview : 0);
 
   // Level n needs 50·n·(n−1) XP in total: L2 100, L3 300, L4 600, L5 1000, L10 4500, L20 19000.
@@ -52,6 +52,7 @@
       });
     });
     st.bossWins = Object.values(ctx.boss || {}).filter((b) => b && b.wonAt >= from).length;
+    st.amended = Object.values(ctx.amendments || {}).filter((a) => a && a.at >= from).length;
     st.streak = St.compute(ctx.activity, ctx.goal, ctx.now).current;
     return st;
   }
@@ -78,7 +79,8 @@
       { id: "master5", title: "New knowledge", desc: "Master 5 new cards this week.", value: st.newMastered, goal: 5 },
       { id: "formula10", title: "Formula drill", desc: "Review 10 formula cards this week.", value: st.formulaReviews, goal: 10 },
       { id: "streak5", title: "On fire", desc: "Reach a 5-day streak.", value: st.streak, goal: 5 },
-      { id: "boss1", title: "Boss hunter", desc: "Defeat a boss this week.", value: st.bossWins, goal: 1 }
+      { id: "boss1", title: "Boss hunter", desc: "Defeat a boss this week.", value: st.bossWins, goal: 1 },
+      { id: "amend5", title: "Fix-it", desc: "Amend 5 mistakes this week.", value: st.amended, goal: 5 }
     ];
     const list = [
       { id: "days4", title: "Regular", desc: `Reach your daily goal on 4 days this week.`, value: st.goalDays, goal: 4 },

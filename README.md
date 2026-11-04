@@ -131,7 +131,9 @@ Students see them on the **Badges** page (tap the flame, or the Badges panel on 
 
 On every card the student:
 1. picks an answer in the quick check (they can change it), then
-2. says how sure they are **before** seeing if it's right: **Confident** or **Not sure**. **I don't know** is also allowed.
+2. taps one of three buttons **before** seeing if it's right: **I don't know** (no answer needed), **Not sure** or **Confident**.
+
+After marking, the answer side shows the group. The answer is only saved after **5 seconds** (or on **Next card**). Until then **Undo** puts the card back, for accidental taps.
 
 The app marks it and puts the card in one of four groups, which also sets the next review:
 
@@ -151,6 +153,17 @@ The app marks it and puts the card in one of four groups, which also sets the ne
   - Each **student page** shows their counts.
   - The **CSV** includes the four counts and each card's latest group.
 - **Older data:** cards answered before this change get a best-guess group from their old rating and quick-check result.
+
+**Amendments (corrections).**
+- **Which cards:** every card whose latest answer was wrong (misconception or gap) needs an amendment.
+- **The student's three steps:**
+  1. try the question again (options shuffled);
+  2. read the answer;
+  3. write a correction in their own words (at least 15 characters).
+- **Rewards:** +15 XP per new amendment, an "Amend 5 mistakes" weekly quest, and badges at 1, 10 and 50 amendments.
+- **Status:** the Review page lists "Amendments to do", misconceptions first. Each card shows *Amend*, *Waiting for teacher*, *Redo* or *Checked ✓*. If the student gets the card wrong again later, it needs a new amendment.
+- **Teachers:** the dashboard's **Amendments** tab lists corrections to check, oldest first. You see the student, the card, whether they got it right on retry, and their text. Mark it **OK**, or **Redo** with a note the student sees.
+- **Database rules:** students can only write their own amendments, and only as "pending". Only teachers can set OK / Redo, and they can't change the student's text. This is tested in `tests/rules.test.js`.
 
 **Menu (students):** a tab bar at the bottom: **Today** (what to do now), **Learn** (road map and units), **Review** (the four groups), **Goals** (level, quests, class challenge) and **Badges**. It hides while a card, session or boss battle is open.
 

@@ -32,6 +32,17 @@ const fs = require("fs");
   await check("teacher can change the week's settings", setDoc(doc(teacher, "settings/week"), { week: W, focus: { "51-PHY": "wave" }, goal: { "51-PHY": 2500 } }), true);
   await check("student can read the week's settings", getDoc(doc(s1, "settings/week")), true);
   await check("student adds XP to own record", setDoc(doc(s1, "users/s1"), { xpTotal: increment(20), xpDays: { "2026-11-04": increment(20) } }, { merge: true }), true);
+  // amendments
+  const am = (uid, card, extra = {}) => ({ uid, cardId: card, topic: "heat", group: "ic", text: "I thought it was only KE but it is KE + PE.", retryOk: true, status: "pending", at: 1, ...extra });
+  await check("student writes own amendment", setDoc(doc(s1, "amendments/s1_heat-003"), am("s1", "heat-003")), true);
+  await check("student CANNOT write an amendment as someone else", setDoc(doc(s1, "amendments/s2_heat-003"), am("s2", "heat-003")), false);
+  await check("student CANNOT mark own amendment OK", setDoc(doc(s1, "amendments/s1_heat-004"), am("s1", "heat-004", { status: "ok" })), false);
+  await check("student CANNOT submit a 2-letter amendment", setDoc(doc(s1, "amendments/s1_heat-005"), am("s1", "heat-005", { text: "ok" })), false);
+  await check("student can read own amendment", getDoc(doc(s1, "amendments/s1_heat-003")), true);
+  await check("teacher marks an amendment Redo with a note", updateDoc(doc(teacher, "amendments/s1_heat-003"), { status: "redo", note: "Explain why.", reviewedAt: 2 }), true);
+  await check("teacher CANNOT rewrite the student's text", updateDoc(doc(teacher, "amendments/s1_heat-003"), { text: "changed by teacher" }), false);
+  await check("student resubmits (back to pending)", setDoc(doc(s1, "amendments/s1_heat-003"), am("s1", "heat-003", { text: "Internal energy is the total KE and PE of all particles." })), true);
+  await check("another student CANNOT read it", getDoc(doc(as("s2", "s2@plklsp.edu.hk"), "amendments/s1_heat-003")), false);
   results.forEach((r) => console.log(r.join("  ")));
   console.log(results.filter((r) => r[0] === "PASS").length, "/", results.length, "passed");
   await env.cleanup();

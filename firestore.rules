@@ -72,6 +72,23 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
+    // Amendments (corrections). The student writes their own correction (always back to "pending");
+    // only a teacher can mark it "ok" or "redo" and add a note.
+    match /amendments/{id} {
+      allow read: if isTeacher() || (isSignedInUser() && resource.data.uid == request.auth.uid);
+      allow create, update: if isSignedInUser()
+        && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.cardId
+        && request.resource.data.keys().hasOnly(['uid', 'cardId', 'topic', 'group', 'text', 'retryOk', 'status', 'at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 2000;
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'reviewedAt'])
+        && request.resource.data.status in ['ok', 'redo']
+        && request.resource.data.get('note', '') is string;
+      allow delete: if isTeacher();
+    }
+
     // Lets the dashboard load every student's progress in one query.
     match /{path=**}/progress/{topicId} {
       allow read: if isTeacher();

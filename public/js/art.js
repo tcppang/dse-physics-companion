@@ -39,6 +39,8 @@
       <path d="M38 6v8M34 10h8M41 22v6M38 25h6M33 33v4M31 35h4" ${SW} stroke-width="2.2"/>`,
     boss: `<path d="M6 36l-2-22 11 9 9-15 9 15 11-9-2 22z" fill="currentColor"/><rect x="6" y="38" width="36" height="5" rx="2" fill="currentColor"/>
       <circle cx="24" cy="27" r="3.2" fill="var(--surface)"/><circle cx="13" cy="29" r="2.2" fill="var(--surface)"/><circle cx="35" cy="29" r="2.2" fill="var(--surface)"/>`,
+    amend: `<path d="M9 39l2-9 21-21a4 4 0 0 1 6 6L17 36z" fill="currentColor"/><path d="M28 13l6 6" stroke="var(--surface)" stroke-width="2.5"/>
+      <path d="M8 44h32" ${SW} stroke-width="2.5"/>`,
     flag: `<path d="M12 44V5" ${SW}/><path d="M13 6h24l-6 8 6 8H13z" fill="currentColor"/>`
   };
 
