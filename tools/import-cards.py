@@ -1,6 +1,6 @@
 """Convert an exported cards.json (hkdse-physics-flashcards) into public/js/content/cards.js.
 
-Usage: python3 -I tools/import-cards.py content-src/cards.json content-src/wave-cards.json
+Usage: python3 -I tools/import-cards.py content-src/cards.json content-src/wave-cards.json content-src/cards-radioactivity.json
 (any number of files in the cards.json format; cards are merged by unit)
 
 Every card is checked; plain text is HTML-escaped, formula HTML may only use
@@ -24,6 +24,8 @@ UNITS = [
      "Wave properties, reflection, refraction, diffraction, interference, stationary waves, light, lenses and sound."),
     ("em", "Electricity and Magnetism", "Compulsory part · Topic IV",
      "Electrostatics, circuits, domestic electricity, magnetism, induction, a.c. and transformers."),
+    ("nuc", "Radioactivity and Nuclear Energy", "Compulsory part · Topic V",
+     "Atoms and radiation, radioactive decay and half-life, uses and safety, and nuclear energy."),
 ]
 
 SVG_BAD = re.compile(r"<script|\son\w+\s*=|javascript:|<foreignObject|<iframe|<image|<use\b|href\s*=|<style|@import", re.I)

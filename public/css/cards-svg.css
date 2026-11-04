@@ -27,3 +27,5 @@
 /* added for app-made cards: paper-coloured label backing */
 .fc-fig svg .bgp{fill:var(--paper);opacity:.9}
 .fc-fig svg .bgp1{fill:var(--paper)}
+/* from radioactivity-update/svg-styles.css: purple line for γ rays */
+.fc-fig svg .lnp{stroke:var(--purple);stroke-width:2;fill:none}
