@@ -70,7 +70,7 @@ sub, sup { font-size: 0.72em; line-height: 0; }
 
 .wrap {
   max-width: 760px; margin: 0 auto;
-  padding-block: 24px 120px;
+  padding-block: 24px calc(140px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: grid; gap: 24px;
@@ -107,7 +107,7 @@ sub, sup { font-size: 0.72em; line-height: 0; }
 }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-line { background: var(--surface); color: var(--ink); border-color: var(--line); }
-.btn-ghost { background: none; border: 0; color: var(--accent); font-weight: 700; padding: 8px 4px; cursor: pointer; min-height: 40px; }
+.btn-ghost { background: none; border: 0; color: var(--accent); font-weight: 700; padding: 8px 4px; cursor: pointer; min-height: 44px; }
 .btn-danger { background: var(--again); color: var(--on-accent); }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
@@ -209,25 +209,28 @@ details.example[open] summary { border-bottom: 1px solid var(--line); margin-bot
 details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 6px; }
 .q { margin: 0 0 12px; }
 
-/* Rating bar */
-.rate {
-  position: sticky; bottom: 0; z-index: 4; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 12px; display: grid; gap: 10px; box-shadow: 0 -6px 24px rgba(10, 20, 40, 0.08);
-  margin-bottom: env(safe-area-inset-bottom, 0px);
+/* Bottom action bar: "Show the answer", then Again / Not sure / Confident.
+   Fixed to the bottom of the screen, where the thumb rests on an iPad or phone. */
+.actionbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(10, 20, 40, 0.10);
+  padding-top: 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.rate-q { font-weight: 700; text-align: center; font-size: 0.95rem; }
-.rate-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.actionbar > * { max-width: 760px; margin: 0 auto; }
+.rate-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .rb {
-  min-height: 64px; border-radius: 10px; border: 2px solid var(--c); background: var(--surface); color: var(--c);
-  display: grid; place-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; padding: 6px 4px;
+  min-height: 68px; border-radius: 12px; border: 2px solid var(--c); background: var(--surface); color: var(--c);
+  display: grid; place-content: center; gap: 4px; cursor: pointer; padding: 6px 4px; text-align: center;
 }
-.rb b { font-size: 1.05rem; }
-.rb small { font: 500 0.72rem/1 var(--f-mono); color: var(--muted); }
-.rb:hover, .rb.picked { background: var(--c); color: var(--on-accent); }
-.rb:hover small, .rb.picked small { color: var(--on-accent); }
-.rb.again { --c: var(--again); } .rb.hard { --c: var(--hard); } .rb.good { --c: var(--good); } .rb.easy { --c: var(--easy); }
-.rate-hint { text-align: center; color: var(--muted); font-size: 0.82rem; margin: 0; }
-.reveal { width: 100%; min-height: 60px; font-size: 1.05rem; }
+.rb b { font-size: 1.15rem; }
+.rb small { font-size: 0.78rem; color: var(--muted); line-height: 1.2; }
+.rb.picked, .rb:active { background: var(--c); color: var(--on-accent); }
+.rb.picked small, .rb:active small { color: var(--on-accent); }
+.rb.again { --c: var(--again); } .rb.hard { --c: var(--hard); } .rb.good { --c: var(--good); }
+.reveal { width: 100%; min-height: 60px; font-size: 1.1rem; }
 .pager { display: flex; justify-content: space-between; gap: 12px; }
 
 .session-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -241,7 +244,7 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 .foot { color: var(--muted); font-size: 0.85rem; }
 
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 20;
   background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 0.9rem; max-width: calc(100% - 32px);
 }
 
@@ -299,7 +302,7 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 .dtable .nowrap { white-space: nowrap; }
 .dtable .w-bar { width: 32%; min-width: 160px; }
 .dtable tr.click { cursor: pointer; }
-.dtable tr.click:hover td { background: var(--bg); }
+@media (hover: hover) { .dtable tr.click:hover td { background: var(--bg); } }
 .dtable tr.click:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .warn { color: var(--again); font-weight: 700; }
 .sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
@@ -341,7 +344,7 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 
 /* ---------- Flashcards ---------- */
 .fchips { display: flex; flex-wrap: wrap; gap: 8px; }
-.fchip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 40px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.fchip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 44px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .ftoggle { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.95rem; }
 .ftoggle input { width: 20px; height: 20px; accent-color: var(--accent); }
@@ -359,7 +362,7 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 .qc-q { margin: 0; font-weight: 700; }
 .qc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .qc-opt { min-height: 52px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 700; padding: 8px 12px; cursor: pointer; text-align: center; touch-action: manipulation; }
-.qc-opt:hover:not(:disabled) { border-color: var(--accent); }
+@media (hover: hover) { .qc-opt:hover:not(:disabled) { border-color: var(--accent); } .rb:hover { background: var(--c); color: var(--on-accent); } .rb:hover small { color: var(--on-accent); } }
 .qc-opt:disabled { cursor: default; opacity: 1; }
 .qc-opt.right { border-color: var(--good); background: var(--good); color: var(--on-accent); }
 .qc-opt.wrong { border-color: var(--again); background: var(--again); color: var(--on-accent); }
@@ -374,3 +377,45 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 .badge { font: 700 0.78rem/1.2 var(--f-mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 10px; border-radius: 8px; color: var(--on-accent); }
 .badge.given { background: var(--good); }
 .badge.notgiven { background: var(--again); }
+
+/* ---------- Touch screens (iPad, phone) ---------- */
+button, .item, .topic, .fchip, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { -webkit-user-select: none; user-select: none; }
+.qc-opt { min-height: 56px; font-size: 1rem; }
+
+/* iPad landscape and laptops: question and diagram side by side, so the card fits without scrolling */
+@media (min-width: 900px) {
+  .wrap.cardview, .topbar-in.cardview { max-width: 1120px; }
+  .wrap.cardview .fc { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 28px; align-items: start; }
+  .wrap.cardview .fc > * { grid-column: 1; }
+  .wrap.cardview .fc > .fc-fig { grid-column: 2; grid-row: 1 / span 12; position: sticky; top: calc(76px + env(safe-area-inset-top, 0px)); }
+  .actionbar > * { max-width: 1120px; }
+}
+
+/* Phones: keep the diagram short enough that the quick check stays on screen */
+@media (max-width: 600px) {
+  .wrap { padding-block: 14px calc(124px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+  .note.fc { padding: 16px 14px; gap: 12px; }
+  .fc-fig { padding: 4px; }
+  .fc-fig svg { max-height: 32vh; }
+  .fc .prompt-big { font-size: 1.15rem; }
+  .qc { padding-top: 10px; gap: 8px; }
+  .qc-opts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .qc-opt { min-height: 50px; padding: 6px 8px; }
+  .rb small .hint { display: none; }
+  .rb { min-height: 62px; }
+  .rb b { font-size: 1.05rem; }
+  .pager .btn { flex: 1; }
+}
+@media (max-width: 380px) { .rb small { display: none; } }
+
+/* Phone held sideways: very little height, so make the bar compact */
+@media (max-height: 500px) {
+  .topbar-in { padding-block: 4px; }
+  .brand-name { display: none; }
+  .wrap { padding-block: 10px calc(80px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+  .actionbar { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .rb { min-height: 46px; } .rb small { display: none; }
+  .reveal { min-height: 46px; }
+  .fc-fig svg { max-height: 60vh; }
+}

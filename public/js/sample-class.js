@@ -28,7 +28,7 @@
           const tries = 1 + Math.floor(rnd() * 3);
           for (let k = 0; k < tries && t < now; k++) {
             const p = ability - difficulty(card.id) + rnd() * 0.3 - 0.15;
-            const r = p > 0.75 ? "easy" : p > 0.45 ? "good" : p > 0.3 ? "hard" : "again";
+            const r = p > 0.45 ? "good" : p > 0.3 ? "hard" : "again";
             const right = p + rnd() * 0.2 > 0.4;
             s = S.schedule(s, r, t);
             const q = s.qc || { right: 0, wrong: 0 };

@@ -1,6 +1,6 @@
 # DSE Physics Companion
 
-A notes website for HKDSE Physics students. Students sign in with their school Google account (@plklsp.edu.hk), read short note cards, and rate each one **Again / Hard / Good / Easy**. The ratings decide when each card comes back for review, and each topic's checklist shows which cards are mastered.
+A notes website for HKDSE Physics students. Students sign in with their school Google account (@plklsp.edu.hk), work through flashcards, and rate each one **Again / Not sure / Confident**. The ratings decide when each card comes back for review, and each topic's checklist shows which cards are mastered.
 
 The deck has **314 flashcards** in five units. 211 come from the `hkdse-physics-flashcards/cards.json` export, 40 from the `radioactivity-update` add-on, and the 63 Wave Motion cards were written for this app in the same format:
 
@@ -50,7 +50,7 @@ Keep the Excel file itself private. Don't put it in the `public` folder.
 ### The teacher dashboard
 
 - **Summary:** number of students, how many were active in the last 7 days, average % of cards mastered, ratings this week, and how many haven't started.
-- **Hardest cards:** every card sorted by the share of students whose latest rating was Again or Hard, with a coloured bar of the latest ratings and the total Again presses. Re-teach the cards at the top. Tap a card to see which students rated it Again or Hard, or haven't rated it.
+- **Hardest cards:** every card sorted by the share of students whose latest rating was Again or Not sure, with a coloured bar of the latest ratings and the total Again presses. Re-teach the cards at the top. Tap a card to see which students rated it Again or Not sure, or haven't rated it.
 - **Students:** class, number, name, cards mastered, cards still learning, overdue reviews, ratings in the last 7 days, and last active. Each column is sortable. Tap a student for a card-by-card breakdown.
 - **Filters:** by physics group, and search by English or Chinese name, email or student ID.
 - **Download CSV:** opens in Excel, with one row per student and their latest rating on every card.
@@ -59,18 +59,17 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 
 ## How the ratings work
 
-| Rating | Next review (first time) | Meaning for the student |
+After seeing the answer, students tap one of three buttons:
+
+| Button | Meaning | Next review (first time) |
 |---|---|---|
-| Again | 10 minutes (also repeated later in the same session) | I didn't know it |
-| Hard | 1 day | I got there, with difficulty |
-| Good | 2 days | I knew it |
-| Easy | 4 days | Too easy |
+| **Again** | I didn't know it | 10 minutes (and again later in the same session) |
+| **Not sure** | I half knew it | 1 day |
+| **Confident** | I knew it | 2 days, then about 5 days, then 2 weeks… |
 
-Each later Good or Easy rating pushes the next review further away (about 5 days, then 2 weeks, and so on). A card counts as **Mastered** when its latest rating is Good or Easy, and it has been rated Good or Easy on **two different days**. A single good rating can't fake mastery.
+A card counts as **Mastered** when the latest rating is Confident and the student was Confident on **two different days**. On the dashboard, "Learning" means the card was last rated Again or Not sure. (Ratings saved earlier as "Easy" count as Confident.)
 
-Students can study in two ways:
-- **Study now** (Review mode): the app shows the recall question first, the student answers from memory and taps *Show the note*, then rates the card. Due cards come first, then up to 10 new cards.
-- **Read from the start**: the student reads cards in order and rates each one.
+On iPad and phone: the "Show the answer" button and the rating buttons sit in a bar at the bottom of the screen; in "Go through cards" mode students can swipe left/right for the next/previous card. On an iPad held sideways, the question and diagram sit side by side.
 
 ## Try it on your computer (preview mode)
 
@@ -144,7 +143,7 @@ Diagram colours come from `public/css/cards-svg.css`, the export's `svg-styles.c
 public/index.html                  page shell
 public/css/style.css               styles (light and dark mode, iPad-first)
 public/js/config.js                ← your settings (domain, Firebase keys)
-public/js/srs.js                   review scheduler (Again/Hard/Good/Easy)
+public/js/srs.js                   review scheduler (Again / Not sure / Confident)
 public/js/store.js                 sign-in + saving progress
 public/js/app.js                   screens: sign-in, class setup, home, checklist, card, review session
 public/js/dashboard.js             teacher dashboard and CSV export

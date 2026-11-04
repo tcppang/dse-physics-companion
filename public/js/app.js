@@ -4,7 +4,14 @@
   const Store = window.Store;
   const TOPICS = window.TOPICS;
   const COMING_SOON = [];
-  const RATING_LABEL = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
+  // Three buttons for students. They map onto the scheduler's ratings; "easy" is kept only so
+  // older saved ratings still display (as Confident).
+  const BUTTONS = [
+    { rating: "again", label: "Again", hint: "I didn't know it" },
+    { rating: "hard", label: "Not sure", hint: "I half knew it" },
+    { rating: "good", label: "Confident", hint: "I knew it" }
+  ];
+  const RATING_LABEL = { again: "Again", hard: "Not sure", good: "Confident", easy: "Confident" };
   const STATUS_LABEL = { new: "New", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
   const KIND_LABEL = { formula: "Formula card", concept: "Question" };
 
@@ -104,7 +111,7 @@
     return `<section class="login">
       <div class="login-mark" aria-hidden="true">pV = nRT</div>
       <h1>${cfg.appName}</h1>
-      <p>Notes for HKDSE Physics, one idea per card. Rate each card Again, Hard, Good or Easy, and the app tells you what to review and when.</p>
+      <p>HKDSE Physics flashcards, one idea per card. After each card, tap Again, Not sure or Confident, and the app tells you what to review and when.</p>
       ${loginError ? `<p class="error">${loginError}</p>` : ""}
       ${preview ? `<div class="row">
         <button class="btn" id="signin" data-role="student" type="button">Try as a student</button>
@@ -265,7 +272,7 @@
         ${fig ? `<div class="fc-fig">${uniqueIds(fig)}</div>` : ""}
         ${quickCheck(card, face)}
       </article>
-      <button class="btn reveal" data-act="reveal" type="button">Show the answer</button>`;
+      <div class="actionbar"><button class="btn reveal" data-act="reveal" type="button">Show the answer</button></div>`;
     }
     const q = card.qc;
     const picked = face.picked;
@@ -288,11 +295,10 @@
   function rateBar(topicId, cardId) {
     const s = stateOf(topicId, cardId);
     const now = Date.now();
-    return `<div class="rate" role="group" aria-label="How well do you know this card?">
-      <div class="rate-q">How well do you know this?</div>
+    return `<div class="actionbar rate" role="group" aria-label="How well did you know this card?">
       <div class="rate-btns">
-        ${S.RATINGS.map((r, i) => `<button class="rb ${r}" data-act="rate" data-rating="${r}" type="button" aria-keyshortcuts="${i + 1}">
-          <b>${RATING_LABEL[r]}</b><small>${S.preview(s, r, now)}</small></button>`).join("")}
+        ${BUTTONS.map((b, i) => `<button class="rb ${b.rating}" data-act="rate" data-rating="${b.rating}" type="button" aria-keyshortcuts="${i + 1}">
+          <b>${b.label}</b><small><span class="hint">${b.hint} · </span>${S.preview(s, b.rating, now)}</small></button>`).join("")}
       </div>
     </div>`;
   }
@@ -328,7 +334,7 @@
     }));
     due.sort((a, b) => a.at - b.at);
     const queue = [...due, ...fresh.slice(0, cfg.newCardsPerSession)];
-    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0, easy: 0 }, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
+    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0 }, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
   }
 
   function viewSession() {
@@ -348,7 +354,7 @@
     return `<section class="done">
       <div class="login-mark" aria-hidden="true">✓</div>
       <h1>Session complete</h1>
-      <p>Again ${tl.again} · Hard ${tl.hard} · Good ${tl.good} · Easy ${tl.easy}</p>
+      <p>Again ${tl.again} · Not sure ${tl.hard} · Confident ${tl.good}</p>
       ${session.qc.total ? `<p>Quick checks: ${session.qc.right} / ${session.qc.total} correct</p>` : ""}
       <p class="foot">Cards you found hard come back sooner. Come back tomorrow for your next review.</p>
       <div class="row">
@@ -393,6 +399,8 @@
     if (user) $("who-name").textContent = user.email;
     const v = view.name;
     $app.classList.toggle("wide", v === "dash");
+    $app.classList.toggle("cardview", v === "card" || v === "session");
+    document.querySelector(".topbar-in").classList.toggle("cardview", v === "card" || v === "session");
     document.querySelector(".topbar-in").classList.toggle("wide", v === "dash");
     $app.innerHTML =
       v === "loading" ? `<p class="foot">Loading…</p>` :
@@ -560,12 +568,29 @@
       e.preventDefault();
       return handle("reveal");
     }
-    const idx = ["1", "2", "3", "4"].indexOf(e.key);
+    const idx = ["1", "2", "3"].indexOf(e.key);
     if (idx >= 0 && face.revealed) {
-      const btn = document.querySelector(`.rb.${S.RATINGS[idx]}`);
+      const btn = document.querySelector(`.rb.${BUTTONS[idx].rating}`);
       if (btn) handle("rate", btn);
     }
   });
+
+  // Swipe left / right on a card to go to the next / previous card (iPad and phone).
+  let touch = null;
+  document.addEventListener("touchstart", (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (view.name !== "card" || e.touches.length !== 1 || (el && el.closest(".fchips, .scroll, input, select"))) { touch = null; return; }
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!touch || view.name !== "card") return;
+    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    const quick = Date.now() - touch.t < 600;
+    touch = null;
+    if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const btn = document.querySelectorAll(".pager [data-act=card]")[dx < 0 ? 1 : 0];
+    if (btn && !btn.disabled) handle("card", btn);
+  }, { passive: true });
 
   $("brand").addEventListener("click", () => user && go({ name: "home" }));
   $("signout").addEventListener("click", () => Store.signOut());

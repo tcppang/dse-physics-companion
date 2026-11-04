@@ -2,7 +2,9 @@
 // app.js owns the state object and calls Dashboard.html(state) to render.
 (function () {
   const S = window.SRS;
-  const RATING_LABEL = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
+  // Students see three buttons; older "easy" ratings count as Confident.
+  const RATING_LABEL = { again: "Again", hard: "Not sure", good: "Confident", easy: "Confident" };
+  const rk = (r) => (r === "easy" ? "good" : r);
   const STATUS_LABEL = { new: "Not started", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
   const WEEK = 7 * S.DAY;
 
@@ -70,11 +72,11 @@
 
   function cardStats(students, topic) {
     return topic.cards.map((card, index) => {
-      const d = { again: 0, hard: 0, good: 0, easy: 0, none: 0, mastered: 0, againTotal: 0, qcRight: 0, qcWrong: 0 };
+      const d = { again: 0, hard: 0, good: 0, none: 0, mastered: 0, againTotal: 0, qcRight: 0, qcWrong: 0 };
       students.forEach((st) => {
         const s = ((st.progress || {})[topic.id] || {})[card.id];
         if (!s) { d.none++; return; }
-        d[s.lastRating]++;
+        d[rk(s.lastRating)]++;
         if (S.status(s) === "mastered") d.mastered++;
         d.againTotal += (s.history || []).filter((h) => h.r === "again").length;
         if (s.qc) { d.qcRight += s.qc.right; d.qcWrong += s.qc.wrong; }
@@ -95,12 +97,12 @@
   // ---------- pieces ----------
   function ratingBar(d, total) {
     const w = (n) => (total ? (100 * n) / total : 0) + "%";
-    return `<div class="rbar" role="img" aria-label="Latest ratings: ${d.again} Again, ${d.hard} Hard, ${d.good} Good, ${d.easy} Easy, ${d.none} not rated">
-      <i style="width:${w(d.again)};background:var(--again)"></i><i style="width:${w(d.hard)};background:var(--hard)"></i><i style="width:${w(d.good)};background:var(--good)"></i><i style="width:${w(d.easy)};background:var(--easy)"></i></div>`;
+    return `<div class="rbar" role="img" aria-label="Latest ratings: ${d.again} Again, ${d.hard} Not sure, ${d.good} Confident, ${d.none} not rated">
+      <i style="width:${w(d.again)};background:var(--again)"></i><i style="width:${w(d.hard)};background:var(--hard)"></i><i style="width:${w(d.good)};background:var(--good)"></i></div>`;
   }
   const ratingLegend = `<div class="legend">
-      <span style="--c:var(--again)">Again</span><span style="--c:var(--hard)">Hard</span>
-      <span style="--c:var(--good)">Good</span><span style="--c:var(--easy)">Easy</span><span style="--c:var(--surface-2)">Not rated yet</span></div>`;
+      <span style="--c:var(--again)">Again</span><span style="--c:var(--hard)">Not sure</span>
+      <span style="--c:var(--good)">Confident</span><span style="--c:var(--surface-2)">Not rated yet</span></div>`;
   const tile = (value, label, sub = "") => `<div class="tile"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const chip = (status) => `<span class="chip ${status}">${STATUS_LABEL[status]}</span>`;
 
@@ -168,10 +170,10 @@
   function cardsTab(list, topic) {
     const stats = cardStats(list, topic).sort((a, b) => b.d.struggle - a.d.struggle || b.d.againTotal - a.d.againTotal);
     return `<section class="dash-sec">
-      <p class="foot">Sorted by the share of students whose latest rating was Again or Hard. Re-teach the cards at the top. Tap a card to see who needs help.</p>
+      <p class="foot">Sorted by the share of students whose latest rating was Again or Not sure. Re-teach the cards at the top. Tap a card to see who needs help.</p>
       ${ratingLegend}
       <div class="scroll"><table class="dtable">
-        <thead><tr><th>Card</th><th class="w-bar">Latest ratings (${list.length} students)</th><th class="n">Again / Hard</th><th class="n">Mastered</th><th class="n">Quick check right</th><th class="n">Again presses</th></tr></thead>
+        <thead><tr><th>Card</th><th class="w-bar">Latest ratings (${list.length} students)</th><th class="n">Again / Not sure</th><th class="n">Mastered</th><th class="n">Quick check right</th><th class="n">Again presses</th></tr></thead>
         <tbody>${stats.map(({ card, d }) => `
           <tr class="click" data-act="d-card" data-card="${card.id}" tabindex="0">
             <td><b>${card.title}</b><small>${card.section}</small></td>
@@ -197,7 +199,7 @@
     rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
     const th = (k, label, cls = "") => `<th class="${cls}"><button class="sort${key === k ? " on" : ""}" data-act="d-sort" data-key="${k}" type="button">${label}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
     return `<section class="dash-sec">
-      <p class="foot">"Learning" = cards the student last rated Again or Hard. "Overdue" = reviews they have not done. Tap a student for card-by-card detail.</p>
+      <p class="foot">"Learning" = cards the student last rated Again or Not sure. "Overdue" = reviews they have not done. Tap a student for card-by-card detail.</p>
       <div class="scroll"><table class="dtable">
         <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("last", "Last active")}</tr></thead>
         <tbody>${rows.map(({ st, c }) => `
@@ -228,7 +230,7 @@
       <p class="foot">${esc(st.email)}${st.studentId ? " · " + esc(st.studentId) : ""} · ${st.signedIn === false ? "has not signed in yet" : "last active " + ago(c.last, now).toLowerCase()}</p>
       <section class="tiles">
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
-        ${tile(c.learning, "cards still learning", "last rated Again or Hard")}
+        ${tile(c.learning, "cards still learning", "last rated Again or Not sure")}
         ${tile(c.overdue, "reviews overdue")}
         ${tile(c.ratings7, "ratings in the last 7 days")}
       </section>
@@ -243,7 +245,7 @@
               return `<tr>
                 <td><b>${card.title}</b></td>
                 <td>${chip(S.status(s))}</td>
-                <td>${s ? `<span class="rt ${s.lastRating}">${RATING_LABEL[s.lastRating]}</span> <small class="inline">${ago(s.last, now).toLowerCase()}</small>` : "–"}</td>
+                <td>${s ? `<span class="rt ${rk(s.lastRating)}">${RATING_LABEL[s.lastRating]}</span> <small class="inline">${ago(s.last, now).toLowerCase()}</small>` : "–"}</td>
                 <td class="n">${hist.length}</td>
                 <td class="n ${s && s.qc && s.qc.last === false ? "warn" : ""}">${s && s.qc ? `${s.qc.right}/${s.qc.right + s.qc.wrong}` : "–"}</td>
                 <td class="nowrap">${!s ? "–" : s.due < startOfToday(now) ? `<span class="warn">Overdue</span>` : S.isDue(s, now) ? "Today" : new Date(s.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
@@ -258,12 +260,12 @@
     const card = topic.cards.find((c) => c.id === state.card);
     const list = filtered(state);
     const { d } = cardStats(list, topic).find((x) => x.card.id === card.id);
-    const groups = { again: [], hard: [], good: [], easy: [], none: [] };
+    const groups = { again: [], hard: [], good: [], none: [] };
     list.forEach((st) => {
       const s = ((st.progress || {})[topic.id] || {})[card.id];
-      groups[s ? s.lastRating : "none"].push(st);
+      groups[s ? rk(s.lastRating) : "none"].push(st);
     });
-    const label = { again: "Last rated Again", hard: "Last rated Hard", good: "Last rated Good", easy: "Last rated Easy", none: "Not rated yet" };
+    const label = { again: "Last rated Again", hard: "Last rated Not sure", good: "Last rated Confident", none: "Not rated yet" };
     return `
       <button class="btn-ghost back" data-act="d-back" type="button">← Class dashboard</button>
       <div class="eyebrow">${esc(card.section)}${state.cls !== "all" ? " · " + esc(state.cls) : ""}</div>
@@ -271,7 +273,7 @@
       <p class="foot">Quick check: ${card.qc.prompt} (${card.qc.options[card.qc.answer]}) · ${qcText(d.qcRight, d.qcWrong)} right so far</p>
       ${ratingBar(d, list.length)}
       ${ratingLegend}
-      <div class="groups">${["again", "hard", "none", "good", "easy"].map((g) => `
+      <div class="groups">${["again", "hard", "none", "good"].map((g) => `
         <section class="group">
           <h3><span class="rt ${g}">${label[g]}</span> <span class="count">${groups[g].length}</span></h3>
           ${groups[g].length ? `<ul>${groups[g].sort((a, b) => (a.class + a.homeroom + String(a.classNo).padStart(3, "0")).localeCompare(b.class + b.homeroom + String(b.classNo).padStart(3, "0")))
