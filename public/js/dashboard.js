@@ -16,6 +16,28 @@
     return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days + " days ago";
   }
 
+  // ---------- student list (roster) merge ----------
+  // Every roster student appears, signed in or not. Signed-in users not on the list are kept and flagged.
+  function prepare(raw) {
+    const roster = raw.roster || [];
+    const byEmail = {};
+    raw.students.forEach((u) => { byEmail[(u.email || "").toLowerCase()] = u; });
+    const out = roster.map((r) => {
+      const u = byEmail[r.email];
+      delete byEmail[r.email];
+      return {
+        uid: u ? u.uid : "email:" + r.email, email: r.email, name: r.nameEn || r.email, nameZh: r.nameZh || "",
+        class: r.group || r.class || "", homeroom: r.class || "", classNo: r.classNo || 0, studentId: r.studentId || "",
+        lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, signedIn: !!u, onRoster: true
+      };
+    });
+    Object.values(byEmail).forEach((u) => out.push({
+      ...u, nameZh: "", homeroom: "", studentId: "", signedIn: true,
+      onRoster: !roster.length, class: roster.length ? "Not on list" : u.class
+    }));
+    return { students: out, rosterCount: roster.length, sample: raw.sample, preview: raw.preview };
+  }
+
   // ---------- numbers ----------
   function studentStats(st, topic, now) {
     const cards = (st.progress || {})[topic.id] || {};
@@ -57,7 +79,7 @@
     const q = (state.query || "").trim().toLowerCase();
     return state.data.students.filter((s) =>
       (state.cls === "all" || s.class === state.cls) &&
-      (!q || (s.name || "").toLowerCase().includes(q) || (s.email || "").toLowerCase().includes(q)));
+      (!q || [s.name, s.nameZh, s.email, s.studentId].some((v) => String(v || "").toLowerCase().includes(q))));
   }
 
   // ---------- pieces ----------
@@ -75,18 +97,19 @@
   function filters(state) {
     const classes = [...new Set(state.data.students.map((s) => s.class).filter(Boolean))].sort();
     return `<div class="filters">
-      <label class="field"><span>Class</span>
+      <label class="field"><span>Group</span>
         <select id="d-class" data-input="cls">
-          <option value="all"${state.cls === "all" ? " selected" : ""}>All classes</option>
+          <option value="all"${state.cls === "all" ? " selected" : ""}>All groups</option>
           ${classes.map((c) => `<option value="${esc(c)}"${state.cls === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
         </select></label>
       ${window.TOPICS.length > 1 ? `<label class="field"><span>Topic</span>
         <select id="d-topic" data-input="topic">${window.TOPICS.map((t) => `<option value="${t.id}"${state.topic === t.id ? " selected" : ""}>${t.title}</option>`).join("")}</select></label>` : ""}
       <label class="field grow"><span>Find a student</span>
-        <input id="d-query" data-input="query" type="search" placeholder="Name or email" value="${esc(state.query)}"></label>
+        <input id="d-query" data-input="query" type="search" placeholder="Name, email or student ID" value="${esc(state.query)}"></label>
       <div class="filter-btns">
         <button class="btn btn-line" data-act="d-refresh" type="button">Refresh</button>
         <button class="btn btn-line" data-act="d-csv" type="button">Download CSV</button>
+        <button class="btn btn-line" data-act="d-roster" type="button">Student list</button>
       </div>
     </div>`;
   }
@@ -99,26 +122,31 @@
     const rows = list.map((st) => ({ st, c: studentStats(st, topic, now) }));
     const active = rows.filter((r) => r.c.last > now - WEEK).length;
     const notStarted = rows.filter((r) => r.c.started === 0).length;
+    const signedIn = rows.filter((r) => r.st.signedIn !== false).length;
+    const offList = rows.filter((r) => r.st.class === "Not on list").length;
     const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.c.pct, 0) / rows.length) : 0;
     const ratings7 = rows.reduce((a, r) => a + r.c.ratings7, 0);
 
     const head = `
       <div class="eyebrow">Teacher · ${esc(topic.title)}</div>
       <h1>Class dashboard</h1>
-      ${state.data.sample ? `<p class="sample-note">Sample data: these are made-up students so you can see how the dashboard works. Real students appear here once the app is connected to Firebase.</p>` : ""}
+      ${state.data.sample ? `<p class="sample-note">Sample data: these are made-up students so you can see how the dashboard works. Upload your student list (Student list button) or connect Firebase to see real students.</p>` : ""}
+      ${!state.data.sample && !state.data.rosterCount ? `<p class="sample-note">No student list uploaded yet. Upload one (Student list button) to see every student, including those who have not signed in.</p>` : ""}
+      ${state.data.preview && state.data.rosterCount ? `<p class="sample-note">Preview mode: your student list is saved in this browser only. Once the app is connected to Firebase, upload it again from the live site.</p>` : ""}
+      ${offList ? `<p class="sample-note">${offList} signed-in account${offList > 1 ? "s are" : " is"} not on the student list (group "Not on list").</p>` : ""}
       ${filters(state)}
       <section class="tiles" aria-label="Summary">
-        ${tile(rows.length, "students", `${active} active in the last 7 days`)}
+        ${tile(rows.length, "students", `${signedIn} signed in · ${active} active in the last 7 days`)}
         ${tile(avg + "%", "average cards mastered", `${topic.cards.length} cards in this topic`)}
         ${tile(ratings7, "ratings in the last 7 days")}
-        ${tile(notStarted, "not started yet", notStarted ? "Remind them to start" : "Everyone has started")}
+        ${tile(notStarted, "not started yet", rows.length - signedIn ? `${rows.length - signedIn} never signed in` : notStarted ? "Remind them to start" : "Everyone has started")}
       </section>
       <div class="tabs" role="tablist">
         <button class="tab${state.tab === "cards" ? " on" : ""}" role="tab" aria-selected="${state.tab === "cards"}" data-act="d-tab" data-tab="cards" type="button">Hardest cards</button>
         <button class="tab${state.tab === "students" ? " on" : ""}" role="tab" aria-selected="${state.tab === "students"}" data-act="d-tab" data-tab="students" type="button">Students</button>
       </div>`;
 
-    if (!rows.length) return head + `<p class="empty">No students match. Students appear here after they sign in for the first time.</p>`;
+    if (!rows.length) return head + `<p class="empty">No students match. Upload the student list, or students appear here after they sign in for the first time.</p>`;
     return head + (state.tab === "cards" ? cardsTab(list, topic) : studentsTab(rows, state));
   }
 
@@ -145,7 +173,7 @@
     const key = state.sort || "class";
     const dir = state.dir || 1;
     const val = {
-      class: (r) => (r.st.class || "~") + String(r.st.classNo || 99).padStart(3, "0"),
+      class: (r) => (r.st.class || "~") + (r.st.homeroom || "") + String(r.st.classNo || 99).padStart(3, "0"),
       name: (r) => (r.st.name || "").toLowerCase(),
       mastered: (r) => r.c.mastered, learning: (r) => r.c.learning, overdue: (r) => r.c.overdue,
       ratings7: (r) => r.c.ratings7, last: (r) => r.c.last
@@ -155,16 +183,16 @@
     return `<section class="dash-sec">
       <p class="foot">"Learning" = cards the student last rated Again or Hard. "Overdue" = reviews they have not done. Tap a student for card-by-card detail.</p>
       <div class="scroll"><table class="dtable">
-        <thead><tr>${th("class", "Class")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("last", "Last active")}</tr></thead>
+        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("last", "Last active")}</tr></thead>
         <tbody>${rows.map(({ st, c }) => `
           <tr class="click" data-act="d-student" data-uid="${esc(st.uid)}" tabindex="0">
-            <td class="nowrap">${esc(st.class || "–")}${st.classNo ? " (" + st.classNo + ")" : ""}</td>
-            <td><b>${esc(st.name)}</b><small>${esc(st.email)}</small></td>
+            <td class="nowrap">${esc(st.class || "–")}<small>${esc(st.homeroom)}${st.classNo ? " (" + st.classNo + ")" : ""}</small></td>
+            <td><b>${esc(st.name)}</b> ${esc(st.nameZh)}<small>${esc(st.email)}</small></td>
             <td class="w-bar"><div class="mbar"><div class="bar"><i class="m" style="width:${c.pct}%"></i><i class="v" style="width:${pct(c.reviewing, c.total)}%"></i><i class="l" style="width:${pct(c.learning, c.total)}%"></i></div><span>${c.mastered}/${c.total}</span></div></td>
             <td class="n ${c.learning >= 5 ? "warn" : ""}">${c.learning}</td>
             <td class="n ${c.overdue >= 5 ? "warn" : ""}">${c.overdue}</td>
             <td class="n">${c.ratings7}</td>
-            <td class="nowrap ${c.last < Date.now() - WEEK ? "warn" : ""}">${ago(c.last, Date.now())}</td>
+            <td class="nowrap ${c.last < Date.now() - WEEK ? "warn" : ""}">${st.signedIn === false ? "Not signed in" : ago(c.last, Date.now())}</td>
           </tr>`).join("")}</tbody>
       </table></div>
     </section>`;
@@ -179,9 +207,9 @@
     const cards = (st.progress || {})[topic.id] || {};
     return `
       <button class="btn-ghost back" data-act="d-back" type="button">← Class dashboard</button>
-      <div class="eyebrow">${esc(st.class || "No class")}${st.classNo ? " · No. " + st.classNo : ""} · ${esc(topic.title)}</div>
-      <h1>${esc(st.name)}</h1>
-      <p class="foot">${esc(st.email)} · last active ${ago(c.last, now).toLowerCase()}</p>
+      <div class="eyebrow">${esc(st.class || "No group")}${st.homeroom ? " · " + esc(st.homeroom) : ""}${st.classNo ? " · No. " + st.classNo : ""} · ${esc(topic.title)}</div>
+      <h1>${esc(st.name)} ${esc(st.nameZh)}</h1>
+      <p class="foot">${esc(st.email)}${st.studentId ? " · " + esc(st.studentId) : ""} · ${st.signedIn === false ? "has not signed in yet" : "last active " + ago(c.last, now).toLowerCase()}</p>
       <section class="tiles">
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
         ${tile(c.learning, "cards still learning", "last rated Again or Hard")}
@@ -230,14 +258,113 @@
       <div class="groups">${["again", "hard", "none", "good", "easy"].map((g) => `
         <section class="group">
           <h3><span class="rt ${g}">${label[g]}</span> <span class="count">${groups[g].length}</span></h3>
-          ${groups[g].length ? `<ul>${groups[g].sort((a, b) => (a.class + String(a.classNo).padStart(3, "0")).localeCompare(b.class + String(b.classNo).padStart(3, "0")))
-            .map((st) => `<li><button class="link" data-act="d-student" data-uid="${esc(st.uid)}" type="button">${esc(st.class)}${st.classNo ? " (" + st.classNo + ")" : ""} ${esc(st.name)}</button></li>`).join("")}</ul>` : `<p class="foot">None</p>`}
+          ${groups[g].length ? `<ul>${groups[g].sort((a, b) => (a.class + a.homeroom + String(a.classNo).padStart(3, "0")).localeCompare(b.class + b.homeroom + String(b.classNo).padStart(3, "0")))
+            .map((st) => `<li><button class="link" data-act="d-student" data-uid="${esc(st.uid)}" type="button">${esc(st.name)} ${esc(st.nameZh)} <small class="inline">${esc(st.class)}${st.homeroom ? " " + esc(st.homeroom) : ""}${st.classNo ? " (" + st.classNo + ")" : ""}</small></button></li>`).join("")}</ul>` : `<p class="foot">None</p>`}
         </section>`).join("")}</div>`;
+  }
+
+  // ---------- student list upload ----------
+  const FIELDS = {
+    email: ["email", "emailaddress", "schoolemail", "studentemail"],
+    nameEn: ["englishname", "nameenglish", "name", "studentname", "fullname"],
+    nameZh: ["chinesename", "namechinese", "中文姓名", "姓名"],
+    group: ["group", "physicsgroup", "phygroup", "subjectgroup", "physicsclass"],
+    form: ["form", "level"],
+    class: ["class", "homeroom", "classname"],
+    classNo: ["classnumber", "classno", "no", "number"],
+    studentId: ["studentid", "sid", "id", "studentno"]
+  };
+  const norm = (v) => String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, "");
+
+  function loadXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((ok, fail) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      sc.onload = () => ok(window.XLSX);
+      sc.onerror = () => fail(new Error("Could not load the spreadsheet reader. Check your internet connection."));
+      document.head.appendChild(sc);
+    });
+  }
+
+  // Reads every sheet, finds the header row (the one with an Email column), merges duplicates by email.
+  async function parseFile(file, domain) {
+    const X = await loadXLSX();
+    const wb = X.read(await file.arrayBuffer(), { type: "array" });
+    const byEmail = new Map();
+    const problems = [];
+    let sheetsUsed = 0;
+    wb.SheetNames.forEach((name) => {
+      const rows = X.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: false });
+      const hi = rows.slice(0, 15).findIndex((r) => r.some((c) => FIELDS.email.includes(norm(c))));
+      if (hi < 0) return;
+      sheetsUsed++;
+      const head = rows[hi].map(norm);
+      const col = {};
+      Object.entries(FIELDS).forEach(([k, names]) => { const i = head.findIndex((h) => names.includes(h)); if (i >= 0) col[k] = i; });
+      rows.slice(hi + 1).forEach((r, i) => {
+        const get = (k) => (col[k] == null ? "" : String(r[col[k]] == null ? "" : r[col[k]]).trim());
+        if (r.every((c) => String(c).trim() === "")) return;
+        const email = get("email").toLowerCase();
+        const where = `${name} row ${hi + i + 2}`;
+        if (!email) { problems.push(`${where}: no email, skipped`); return; }
+        if (!/^[^@\s]+@[^@\s]+$/.test(email)) { problems.push(`${where}: "${email}" is not an email, skipped`); return; }
+        if (domain && !email.endsWith("@" + domain)) problems.push(`${where}: ${email} is not a @${domain} account (kept, but this student cannot sign in)`);
+        const entry = {
+          email, nameEn: get("nameEn"), nameZh: get("nameZh"), group: get("group") || get("class"),
+          form: get("form"), class: get("class"), classNo: parseInt(get("classNo"), 10) || 0, studentId: get("studentId")
+        };
+        const prev = byEmail.get(email);
+        if (prev && (prev.group !== entry.group)) problems.push(`${where}: ${email} is also listed in ${prev.group}; kept ${prev.group}`);
+        if (!prev) byEmail.set(email, entry);
+      });
+    });
+    if (!sheetsUsed) throw new Error("No sheet has an Email column. The first rows of the sheet must include a header row with Email.");
+    return { entries: [...byEmail.values()], problems, sheetsUsed };
+  }
+
+  function rosterView(state) {
+    const r = state.rosterView;
+    const groupsOf = (list) => Object.entries(list.reduce((a, e) => ((a[e.group || "(no group)"] = (a[e.group || "(no group)"] || 0) + 1), a), {})).sort();
+    const top = `<button class="btn-ghost back" data-act="d-roster-close" type="button">← Class dashboard</button>
+      <div class="eyebrow">Teacher</div>
+      <h1>Student list</h1>`;
+    if (r.loading) return top + `<p class="foot">Loading…</p>`;
+    const current = r.current || [];
+    const currentBlock = current.length
+      ? `<p>The current list has <b>${current.length} students</b>: ${groupsOf(current).map(([g, n]) => `${esc(g)} (${n})`).join(", ")}.</p>`
+      : `<p>No student list uploaded yet.</p>`;
+    const help = `<section class="dash-sec">
+        ${currentBlock}
+        <p class="foot">Upload an Excel (.xlsx) or CSV file with a header row. Needed: <b>Email</b>. Also read if present: Group, Form, Class, Class Number, English Name, Chinese Name, Student ID. Every sheet is read, and a student listed on several sheets is counted once. Uploading replaces the whole list.</p>
+        <p class="foot">Students on the list get their group, class and number automatically. Once a list exists, school accounts that are not on it cannot use the app.</p>
+        <label class="btn upload-btn" for="roster-file">Choose a file</label>
+        <input id="roster-file" type="file" accept=".xlsx,.xls,.csv" hidden>
+        ${r.error ? `<p class="error">${esc(r.error)}</p>` : ""}
+      </section>`;
+    if (!r.parsed) return top + help;
+    const p = r.parsed;
+    return top + help + `<section class="dash-sec check">
+        <h2>Check before saving: ${esc(r.fileName)}</h2>
+        <p><b>${p.entries.length} students</b> found: ${groupsOf(p.entries).map(([g, n]) => `${esc(g)} (${n})`).join(", ")}.</p>
+        ${current.length ? `<p class="foot">Compared with the current list: ${p.entries.filter((e) => !current.some((c) => c.email === e.email)).length} new, ${current.filter((c) => !p.entries.some((e) => e.email === c.email)).length} removed.</p>` : ""}
+        ${p.problems.length ? `<div class="traps"><h3>${p.problems.length} thing${p.problems.length > 1 ? "s" : ""} to check</h3><ul>${p.problems.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join("")}${p.problems.length > 12 ? `<li>…and ${p.problems.length - 12} more</li>` : ""}</ul></div>` : `<p class="ok">No problems found.</p>`}
+        <div class="scroll"><table class="dtable">
+          <thead><tr><th>Group</th><th>Class</th><th class="n">No.</th><th>English name</th><th>Chinese name</th><th>Email</th></tr></thead>
+          <tbody>${p.entries.slice(0, 8).map((e) => `<tr><td>${esc(e.group)}</td><td>${esc(e.class)}</td><td class="n">${e.classNo || ""}</td><td>${esc(e.nameEn)}</td><td>${esc(e.nameZh)}</td><td>${esc(e.email)}</td></tr>`).join("")}
+          ${p.entries.length > 8 ? `<tr><td colspan="6" class="foot">…and ${p.entries.length - 8} more</td></tr>` : ""}</tbody>
+        </table></div>
+        <div class="row">
+          <button class="btn" data-act="d-roster-save" type="button" ${p.entries.length ? "" : "disabled"} ${r.saving ? "disabled" : ""}>${r.saving ? "Saving…" : `Replace the student list (${p.entries.length} students)`}</button>
+          <button class="btn btn-line" data-act="d-roster-cancel" type="button">Cancel</button>
+        </div>
+      </section>`;
   }
 
   function html(state) {
     if (state.loading || (!state.data && !state.error)) return `<p class="foot">Loading class data…</p>`;
     if (state.error) return `<h1>Class dashboard</h1><p class="error">${esc(state.error)}</p><button class="btn" data-act="d-refresh" type="button">Try again</button>`;
+    if (state.rosterView) return rosterView(state);
     if (state.student) return studentView(state);
     if (state.card) return cardView(state);
     return overview(state);
@@ -248,17 +375,17 @@
     const topic = window.TOPICS.find((t) => t.id === state.topic);
     const now = Date.now();
     const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["Class", "No", "Name", "Email", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Last active",
+    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Last active",
       ...topic.cards.map((c) => strip(c.title))];
     const rows = filtered(state).map((st) => {
       const c = studentStats(st, topic, now);
       const cards = (st.progress || {})[topic.id] || {};
-      return [st.class, st.classNo || "", st.name, st.email, c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
+      return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
         c.last ? new Date(c.last).toISOString().slice(0, 10) : "",
         ...topic.cards.map((card) => (cards[card.id] ? RATING_LABEL[cards[card.id].lastRating] : ""))];
     });
     return "﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n");
   }
 
-  window.Dashboard = { html, csv, studentStats, cardStats };
+  window.Dashboard = { html, csv, prepare, parseFile, studentStats, cardStats };
 })();

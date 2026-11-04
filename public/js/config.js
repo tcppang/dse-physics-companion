@@ -16,8 +16,9 @@ window.APP_CONFIG = {
   // Must also be added to firestore.rules.
   extraAllowedEmails: [],
 
-  // Classes students can choose from when they first sign in.
-  classes: ["41 Phy", "42 Phy", "51 Phy", "52 Phy", "61 Phy", "62 Phy"],
+  // Physics groups. Students on the uploaded student list get their group automatically;
+  // anyone else chooses from this list (only while no student list has been uploaded).
+  classes: ["41-PHY", "42-PHY", "51-PHY", "52-PHY", "61-PHY", "62-PHY"],
 
   // Paste the config from Firebase console → Project settings → Your apps → Web app.
   // Leave as null to run in preview mode (progress saved on this device only).

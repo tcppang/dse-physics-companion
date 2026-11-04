@@ -19,12 +19,25 @@ Add their email in **two** places, then deploy again:
 1. `teacherEmails` in `public/js/config.js`. This decides which screen they see.
 2. The list inside `isTeacher()` in `firestore.rules`. This is what actually gives access to student data, so a student can't make themselves a teacher.
 
+### The student list
+
+In the dashboard, tap **Student list**, choose your Excel (.xlsx) or CSV file, check the summary, then tap **Replace the student list**.
+
+- The file needs a header row with an **Email** column. Group, Form, Class, Class Number, English Name, Chinese Name and Student ID are read if present. Every sheet is read, and duplicates are merged.
+- Students on the list get their physics group, class and number automatically, so they skip the "which group" question.
+- The dashboard shows **every** student on the list, including those who haven't signed in ("Not signed in").
+- Once a list exists, school accounts that aren't on it see "You're not on the physics student list".
+- Uploading again replaces the whole list. Do this at the start of each school year, or when students change groups. Progress is kept, because it's linked to the student's email.
+- The list is stored in the database, never in the website files. Only teachers can read the whole list; each student can read only their own entry.
+
+Keep the Excel file itself private. Don't put it in the `public` folder.
+
 ### The teacher dashboard
 
 - **Summary:** number of students, how many were active in the last 7 days, average % of cards mastered, ratings this week, and how many haven't started.
 - **Hardest cards:** every card sorted by the share of students whose latest rating was Again or Hard, with a coloured bar of the latest ratings and the total Again presses. Re-teach the cards at the top. Tap a card to see which students rated it Again or Hard, or haven't rated it.
 - **Students:** class, number, name, cards mastered, cards still learning, overdue reviews, ratings in the last 7 days, and last active. Each column is sortable. Tap a student for a card-by-card breakdown.
-- **Filters:** by class, and search by name or email.
+- **Filters:** by physics group, and search by English or Chinese name, email or student ID.
 - **Download CSV:** opens in Excel, with one row per student and their latest rating on every card.
 
 The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
@@ -82,7 +95,7 @@ The app uses **Firebase**, Google's free hosting and database service.
 
 ### What is stored
 
-For each student: name, school email, class and class number, last active time, and for each card the rating history (last 20 ratings), next review date and interval. Nothing else is stored. Only the student and the accounts on the teacher list can read it.
+The student list as uploaded (email, names, group, class, number, student ID). For each student who signs in: name, school email, group, class and class number, last active time, and for each card the rating history (last 20 ratings), next review date and interval. Nothing else is stored. Only the student and the accounts on the teacher list can read it.
 
 ## Adding or editing notes
 

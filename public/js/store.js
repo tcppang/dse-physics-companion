@@ -5,6 +5,8 @@
 // Firestore layout:
 //   users/{uid}                    { name, email, class, classNo, lastActive }
 //   users/{uid}/progress/{topicId} { cards: { cardId: srs state }, updated }
+//   roster/{email}                 { email, nameEn, nameZh, group, form, class, classNo, studentId }  (teacher uploads)
+//   settings/roster                { count, updated }  tells students whether a list exists
 (function () {
   const cfg = window.APP_CONFIG;
   const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -24,6 +26,7 @@
     const KEY = "dsepc-progress-v1";
     const USER_KEY = "dsepc-preview-user";
     const PROFILE_KEY = "dsepc-preview-profile";
+    const ROSTER_KEY = "dsepc-preview-roster";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -31,6 +34,7 @@
     let data = read(KEY, {});
     let profile = read(PROFILE_KEY, null);
     let user = read(USER_KEY, null);
+    let roster = read(ROSTER_KEY, []);
 
     return {
       mode: "preview",
@@ -48,6 +52,10 @@
         listener(null);
       },
       async getProfile() { return profile; },
+      // Preview never blocks the preview student, so report no list.
+      async getRosterEntry() { return { entry: null, rosterExists: false }; },
+      async loadRoster() { return roster; },
+      async saveRoster(entries) { roster = entries; write(ROSTER_KEY, roster); },
       async saveProfile(p) { profile = { ...(profile || {}), ...p }; write(PROFILE_KEY, profile); },
       async loadTopic(topicId) { return { ...(data[topicId] || {}) }; },
       async saveCard(topicId, cardId, state) {
@@ -56,15 +64,16 @@
       },
       async resetTopic(topicId) { delete data[topicId]; write(KEY, data); },
       async loadClassData() {
-        const students = window.SampleClass ? window.SampleClass.build() : [];
+        // With an uploaded list, show those students (no made-up progress against real names).
+        const students = roster.length ? [] : (window.SampleClass ? window.SampleClass.build() : []);
         // Include this device's own preview-student progress as one real row.
         const updated = Math.max(0, ...Object.values(data).flatMap((cards) => Object.values(cards).map((s) => s.last || 0)));
         students.push({
           uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
-          class: (profile && profile.class) || "51 Phy", classNo: (profile && profile.classNo) || 0,
+          class: (profile && profile.class) || "51-PHY", classNo: (profile && profile.classNo) || 0,
           lastActive: updated, progress: data
         });
-        return { students, sample: true };
+        return { students, roster, sample: !roster.length, preview: true };
       }
     };
   }
@@ -138,6 +147,34 @@
         const { db, f } = await load();
         await f.setDoc(f.doc(db, "users", user.uid), p, { merge: true });
       },
+      async getRosterEntry() {
+        const { db, f } = await load();
+        const [entry, settings] = await Promise.all([
+          f.getDoc(f.doc(db, "roster", user.email.toLowerCase())),
+          f.getDoc(f.doc(db, "settings", "roster"))
+        ]);
+        return { entry: entry.exists() ? entry.data() : null, rosterExists: settings.exists() && (settings.data().count || 0) > 0 };
+      },
+      async loadRoster() {
+        const { db, f } = await load();
+        const snap = await f.getDocs(f.collection(db, "roster"));
+        return snap.docs.map((d) => d.data());
+      },
+      // Replace the whole list: write every entry, delete anyone no longer on it.
+      async saveRoster(entries) {
+        const { db, f } = await load();
+        const existing = await f.getDocs(f.collection(db, "roster"));
+        const keep = new Set(entries.map((e) => e.email));
+        const ops = [];
+        existing.forEach((d) => { if (!keep.has(d.id)) ops.push((b) => b.delete(d.ref)); });
+        entries.forEach((e) => ops.push((b) => b.set(f.doc(db, "roster", e.email), e)));
+        for (let i = 0; i < ops.length; i += 400) {
+          const batch = f.writeBatch(db);
+          ops.slice(i, i + 400).forEach((op) => op(batch));
+          await batch.commit();
+        }
+        await f.setDoc(f.doc(db, "settings", "roster"), { count: entries.length, updated: f.serverTimestamp() });
+      },
       async loadTopic(topicId) {
         const { db, f } = await load();
         const snap = await f.getDoc(f.doc(db, "users", user.uid, "progress", topicId));
@@ -156,9 +193,10 @@
       // Teacher only (enforced by firestore.rules): every student's profile and progress.
       async loadClassData() {
         const { db, f } = await load();
-        const [users, progress] = await Promise.all([
+        const [users, progress, roster] = await Promise.all([
           f.getDocs(f.collection(db, "users")),
-          f.getDocs(f.collectionGroup(db, "progress"))
+          f.getDocs(f.collectionGroup(db, "progress")),
+          f.getDocs(f.collection(db, "roster"))
         ]);
         const byUid = {};
         users.forEach((d) => {
@@ -173,7 +211,7 @@
           s.progress[d.id] = d.data().cards || {};
           s.lastActive = Math.max(s.lastActive, toMs(d.data().updated));
         });
-        return { students: Object.values(byUid), sample: false };
+        return { students: Object.values(byUid), roster: roster.docs.map((d) => d.data()), sample: false };
       }
     };
   }

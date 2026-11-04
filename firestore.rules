@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Students: read and write only their own profile and progress, with a school account.
-// Teachers: read every student's profile and progress (for the dashboard). Teachers cannot change student data.
+// Teachers: read every student's profile and progress (for the dashboard), and manage the student list.
+// Teachers cannot change student progress.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -36,6 +37,18 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isTeacher();
         allow write: if isOwner(uid);
       }
+    }
+
+    // Student list uploaded by a teacher. A student can read only their own entry (looked up by their email).
+    match /roster/{email} {
+      allow read: if isTeacher() || (isSignedInUser() && request.auth.token.email.lower() == email);
+      allow write: if isTeacher();
+    }
+
+    // settings/roster says whether a list exists, so accounts not on it can be turned away.
+    match /settings/{doc} {
+      allow read: if isSignedInUser();
+      allow write: if isTeacher();
     }
 
     // Lets the dashboard load every student's progress in one query.

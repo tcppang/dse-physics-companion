@@ -123,7 +123,7 @@
     return `
       <div class="eyebrow">HKDSE Physics · Notes</div>
       <h1>Hi ${esc(first)}</h1>
-      ${profile ? `<p class="foot">${esc(profile.class)}${profile.classNo ? ", no. " + esc(profile.classNo) : ""} · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button></p>` : ""}
+      ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`}</p>` : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
         <div class="today-nums">
@@ -289,10 +289,10 @@
     const p = profile || {};
     return `<section class="login">
       <div class="eyebrow">One-time setup</div>
-      <h1>Which class are you in?</h1>
+      <h1>Which physics group are you in?</h1>
       <p>Your teacher uses this to see how your class is doing.</p>
       <form id="profile-form" class="profile-form">
-        <label class="field"><span>Class</span>
+        <label class="field"><span>Physics group</span>
           <select id="p-class" required>
             <option value="">Choose…</option>
             ${cfg.classes.map((c) => `<option${p.class === c ? " selected" : ""}>${c}</option>`).join("")}
@@ -307,7 +307,7 @@
   async function loadDash() {
     dash.loading = true; dash.error = "";
     render();
-    try { dash.data = await Store.loadClassData(); }
+    try { dash.data = window.Dashboard.prepare(await Store.loadClassData()); }
     catch (e) { dash.error = "Could not load class data (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules, then try again."; }
     dash.loading = false;
     render();
@@ -325,6 +325,9 @@
       v === "loading" ? `<p class="foot">Loading…</p>` :
       v === "login" ? viewLogin() :
       v === "profile" ? viewProfile() :
+      v === "not-listed" ? `<section class="login"><h1>You're not on the physics student list</h1>
+        <p>${esc(user.email)} is not on this year's list, so you can't use the app yet. If you take physics, ask your teacher to add you, then sign in again.</p>
+        <p class="foot">Signed in with the wrong account? Use Sign out at the top.</p></section>` :
       v === "dash" ? window.Dashboard.html(dash) :
       v === "home" ? viewHome() :
       v === "topic" ? viewTopic() :
@@ -333,7 +336,7 @@
       v === "done" ? viewDone() : "";
   }
 
-  function handleDash(act, el) {
+  async function handleDash(act, el) {
     const keepScroll = act === "d-tab" || act === "d-sort";
     if (act === "d-tab") dash.tab = el.dataset.tab;
     if (act === "d-sort") {
@@ -348,6 +351,31 @@
       else { dash.student = dash.card = null; }
     }
     if (act === "d-refresh") return loadDash();
+    if (act === "d-roster") {
+      dash.rosterView = { loading: true };
+      go({ name: "dash" });
+      return Store.loadRoster()
+        .then((list) => { dash.rosterView = { current: list }; })
+        .catch((e) => { dash.rosterView = { current: [], error: "Could not load the current list (" + (e.code || e.message) + ")." }; })
+        .then(render);
+    }
+    if (act === "d-roster-close") { dash.rosterView = null; return go({ name: "dash" }); }
+    if (act === "d-roster-cancel") { dash.rosterView = { current: dash.rosterView.current }; return render(); }
+    if (act === "d-roster-save") {
+      const rv = dash.rosterView;
+      rv.saving = true; render();
+      try {
+        await Store.saveRoster(rv.parsed.entries);
+        toast(`Student list saved: ${rv.parsed.entries.length} students.`);
+        dash.rosterView = null;
+        go({ name: "dash" });
+        return loadDash();
+      } catch (e) {
+        rv.saving = false;
+        rv.error = "Could not save the list (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules.";
+        return render();
+      }
+    }
     if (act === "d-csv") return downloadCsv();
     if (keepScroll) render(); else go({ name: "dash" });
   }
@@ -461,7 +489,7 @@
       // forget the previous person's data (shared iPads)
       Object.keys(progress).forEach((k) => delete progress[k]);
       profile = null; session = null;
-      Object.assign(dash, { data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null });
+      Object.assign(dash, { data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
       loginError = err || "";
       return go({ name: "login" });
     }
@@ -470,7 +498,17 @@
       go({ name: "dash" });
       return loadDash();
     }
-    try { profile = await Store.getProfile(); } catch (e) { profile = null; }
+    let roster = { entry: null, rosterExists: false };
+    try { roster = await Store.getRosterEntry(); } catch (e) { /* offline: fall back to the saved profile */ }
+    if (roster.entry) {
+      const r = roster.entry;
+      profile = { class: r.group || r.class, homeroom: r.class || "", classNo: r.classNo || 0, fromRoster: true };
+      Store.saveProfile({ class: profile.class, homeroom: profile.homeroom, classNo: profile.classNo }).catch(() => {});
+    } else if (roster.rosterExists) {
+      return go({ name: "not-listed" });
+    } else {
+      try { profile = await Store.getProfile(); } catch (e) { profile = null; }
+    }
     await loadProgress();
     go(profile ? { name: "home" } : { name: "profile" });
   });
@@ -481,6 +519,16 @@
     const p = { class: $("p-class").value, classNo: parseInt($("p-no").value, 10) || 0 };
     try { await Store.saveProfile(p); profile = p; go({ name: "home" }); }
     catch (err) { toast("Could not save. Check your internet connection."); }
+  });
+
+  document.addEventListener("change", async (e) => {
+    if (e.target.id !== "roster-file" || !e.target.files[0]) return;
+    const file = e.target.files[0];
+    const rv = dash.rosterView;
+    rv.error = ""; rv.parsed = null; rv.fileName = file.name;
+    try { rv.parsed = await window.Dashboard.parseFile(file, cfg.allowedDomain); }
+    catch (err) { rv.error = err.message; }
+    render();
   });
 
   // Dashboard filters
