@@ -1,0 +1,26 @@
+/* Diagram styles for imported flashcards (from hkdse-physics-flashcards/svg-styles.css).
+   The export's colour tokens are scoped to .fc-fig so they don't clash with the app's own tokens.
+   Light/dark values match the export's flashcards.html. */
+.fc-fig { --paper:#ffffff; --ink:#1b2a3a; --muted:#5b6b7c; --accent:#1f5fa8; --accent-soft:rgba(31,95,168,.16); --red:#b9433a; --red-soft:rgba(185,67,58,.16); --green:#2e7d4f; --purple:#7b3fa0; --chip:#e2e8ef; --body: var(--f-body); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fc-fig { --paper:#18222e; --ink:#e7edf4; --muted:#9aabbd; --accent:#6aa7ea; --accent-soft:rgba(106,167,234,.18); --red:#ee857b; --red-soft:rgba(238,133,123,.18); --green:#6cc795; --purple:#c39be0; --chip:#223041; } }
+:root[data-theme="dark"] .fc-fig { --paper:#18222e; --ink:#e7edf4; --muted:#9aabbd; --accent:#6aa7ea; --accent-soft:rgba(106,167,234,.18); --red:#ee857b; --red-soft:rgba(238,133,123,.18); --green:#6cc795; --purple:#c39be0; --chip:#223041; }
+.fc-fig { background: var(--paper); border-radius: 10px; padding: 8px; }
+.fc-fig svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.fc-fig svg .ax{stroke:var(--ink);stroke-width:1.6;fill:none}
+.fc-fig svg .ah{fill:var(--ink)} .fc-fig svg .mb{fill:var(--accent)} .fc-fig svg .mr{fill:var(--red)} .fc-fig svg .mg{fill:var(--green)} .fc-fig svg .mp{fill:var(--purple)}
+.fc-fig svg .ln{stroke:var(--accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fc-fig svg .lnr{stroke:var(--red);stroke-width:3;fill:none}
+.fc-fig svg .lnd{stroke:var(--accent);stroke-width:2;fill:none;stroke-dasharray:6 5}
+.fc-fig svg .fl{fill:var(--accent-soft);stroke:none} .fc-fig svg .fl2{fill:var(--red-soft);stroke:none}
+.fc-fig svg .dh{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 4;fill:none}
+.fc-fig svg .dh2{stroke:var(--muted);stroke-width:1.3;fill:none}
+.fc-fig svg text{font-family:var(--body);font-size:12px}
+.fc-fig svg .lb{fill:var(--ink)} .fc-fig svg .lbs{fill:var(--muted);font-size:11px} .fc-fig svg .lba{fill:var(--accent);font-weight:500}
+.fc-fig svg .lbr{fill:var(--red);font-weight:500} .fc-fig svg .lbg{fill:var(--green);font-weight:500} .fc-fig svg .lbp{fill:var(--purple);font-weight:500} .fc-fig svg .lbw{fill:var(--paper);font-weight:500}
+.fc-fig svg .fa,.fc-fig svg .fb{stroke:var(--accent);stroke-width:2.6;fill:none} .fc-fig svg .fr{stroke:var(--red);stroke-width:2.6;fill:none}
+.fc-fig svg .fg{stroke:var(--green);stroke-width:2.6;fill:none} .fc-fig svg .fp{stroke:var(--purple);stroke-width:2.6;fill:none}
+.fc-fig svg .ob{fill:var(--red)} .fc-fig svg .ob2{fill:var(--muted)} .fc-fig svg .dot{fill:var(--ink)}
+.fc-fig svg .blk{fill:var(--accent-soft);stroke:var(--ink);stroke-width:1.5} .fc-fig svg .blk2{fill:var(--red-soft);stroke:var(--ink);stroke-width:1.5}
+.fc-fig svg .wedge{fill:var(--chip);stroke:var(--ink);stroke-width:1.5} .fc-fig svg .pivot{fill:var(--muted)}
+.fc-fig svg .path{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-dasharray:5 5} .fc-fig svg .earth{fill:var(--accent)}
+.fc-fig svg .fbt{stroke:var(--accent);stroke-width:1.6;fill:none} .fc-fig svg .frt{stroke:var(--red);stroke-width:1.6;fill:none} .fc-fig svg .fln{stroke:var(--accent);stroke-width:1.8;fill:none} .fc-fig svg .mtr{fill:none;stroke:var(--ink);stroke-width:1.5}

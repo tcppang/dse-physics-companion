@@ -3,10 +3,10 @@
   const S = window.SRS;
   const Store = window.Store;
   const TOPICS = window.TOPICS;
-  const COMING_SOON = ["Force and Motion", "Wave Motion", "Electricity and Magnetism", "Radioactivity and Nuclear Energy"];
+  const COMING_SOON = ["Wave Motion", "Radioactivity and Nuclear Energy"];
   const RATING_LABEL = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
   const STATUS_LABEL = { new: "New", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
-  const TAG_LABEL = { given: "On formula sheet", memorise: "Memorise: not given", concept: "Concept" };
+  const KIND_LABEL = { formula: "Formula card", concept: "Question" };
 
   const $app = document.getElementById("app");
   const $ = (id) => document.getElementById(id);
@@ -17,7 +17,7 @@
   let view = { name: "loading" };
   let session = null;
   let profile = null;
-  const dash = { fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
+  const dash = { sub: "all", fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
 
   document.title = cfg.appName;
   $("brand-name").textContent = cfg.appName;
@@ -85,9 +85,13 @@
     }));
   }
 
-  async function rate(topicId, cardId, rating) {
+  async function rate(topicId, cardId, rating, qcRight) {
     const now = Date.now();
     const next = S.schedule(stateOf(topicId, cardId), rating, now);
+    if (qcRight != null) {
+      const q = next.qc || { right: 0, wrong: 0 };
+      next.qc = { right: q.right + (qcRight ? 1 : 0), wrong: q.wrong + (qcRight ? 0 : 1), last: qcRight };
+    }
     progress[topicId] = { ...(progress[topicId] || {}), [cardId]: next };
     try { await Store.saveCard(topicId, cardId, next); }
     catch (e) { toast("Not saved. Check your internet connection."); }
@@ -136,7 +140,7 @@
         </div>
       </section>
       <section class="topic-list" aria-labelledby="topics-h">
-        <h2 id="topics-h">Topics</h2>
+        <h2 id="topics-h">Units</h2>
         ${all.map(({ t, c }) => `
           <button class="topic" data-act="topic" data-topic="${t.id}" type="button">
             <div class="topic-head"><h3>${t.title}</h3><span class="pct">${c.mastered}/${c.total} mastered</span></div>
@@ -148,12 +152,22 @@
       </section>`;
   }
 
+  // ---------- unit page: filter by topic, formula cards only ----------
+  function filteredCards(t, f) {
+    f = f || {};
+    const sec = f.topic == null || f.topic === "all" ? null : t.sections[Number(f.topic)];
+    return t.cards.filter((c) => (sec == null || c.section === sec) && (!f.formula || c.kind === "formula"));
+  }
+
   function viewTopic() {
     const t = topicById(view.topic);
+    const f = view.filter || (view.filter = { topic: "all", formula: false });
     const now = Date.now();
-    const c = counts(t, now);
-    const sections = t.sections.map((sec) => {
-      const cards = t.cards.filter((x) => x.section === sec);
+    const list = filteredCards(t, f);
+    const c = counts({ ...t, cards: list }, now);
+    const chip = (val, label, on) => `<button class="fchip${on ? " on" : ""}" data-act="filter-topic" data-val="${val}" type="button" aria-pressed="${on}">${label}</button>`;
+    const sections = t.sections.filter((sec) => list.some((x) => x.section === sec)).map((sec) => {
+      const cards = list.filter((x) => x.section === sec);
       return `<section class="section">
         <h2>${sec}</h2>
         <ul class="checklist">
@@ -163,7 +177,7 @@
             const w = whenText(s, now);
             return `<li><button class="item" data-act="card" data-topic="${t.id}" data-card="${card.id}" type="button">
               <span class="tick ${st}" aria-hidden="true">${st === "mastered" ? "✓" : ""}</span>
-              <span class="item-title">${card.title}<span class="item-sub">${TAG_LABEL[card.tag]}${s ? " · last: " + RATING_LABEL[s.lastRating] : ""}</span></span>
+              <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub">${card.zh}${card.kind === "formula" ? ` · ${card.given ? "GIVEN" : "NOT GIVEN"}` : ""}${s ? " · last: " + RATING_LABEL[s.lastRating] : ""}</span></span>
               <span class="state ${w.due ? "due" : ""}">${w.text}</span>
             </button></li>`;
           }).join("")}
@@ -171,41 +185,104 @@
       </section>`;
     }).join("");
     return `
-      <button class="btn-ghost back" data-act="home" type="button">← All topics</button>
+      <button class="btn-ghost back" data-act="home" type="button">← All units</button>
       <div class="topic-top">
         <div class="eyebrow">${t.label}</div>
         <h1>${t.title}</h1>
+        <div class="fchips" role="group" aria-label="Filter by topic">
+          ${chip("all", "All topics", f.topic === "all")}
+          ${t.sections.map((sec, i) => chip(i, sec, String(f.topic) === String(i))).join("")}
+        </div>
+        <label class="ftoggle"><input type="checkbox" id="f-formula" data-filter="formula" ${f.formula ? "checked" : ""}> Formula cards only</label>
         ${bar(c)}
         ${legend(c)}
         <div class="row">
-          <button class="btn" data-act="start-topic" data-topic="${t.id}" type="button" ${c.due + c.new === 0 ? "disabled" : ""}>${sessionLabel(c.due, Math.min(c.new, cfg.newCardsPerSession))}</button>
-          <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${t.cards[0].id}" type="button">Read from the start</button>
+          <button class="btn" data-act="start-topic" data-topic="${t.id}" type="button" ${c.due + c.new === 0 ? "disabled" : ""}>${c.due + c.new ? sessionLabel(c.due, Math.min(c.new, cfg.newCardsPerSession)) : "Nothing due here"}</button>
+          <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${list[0] ? list[0].id : ""}" type="button" ${list.length ? "" : "disabled"}>Go through ${list.length} card${list.length === 1 ? "" : "s"}</button>
         </div>
       </div>
-      ${sections}
-      <div id="reset-area"><button class="btn-ghost" data-act="ask-reset" type="button">Reset my progress for this topic</button></div>`;
+      ${sections || `<p class="empty">No cards match these filters.</p>`}
+      <div id="reset-area"><button class="btn-ghost" data-act="ask-reset" type="button">Reset my progress for this unit</button></div>`;
   }
 
-  function noteHtml(card, opts = {}) {
-    const block = (title, inner, cls = "block") => `<div class="${cls}"><h3>${title}</h3>${inner}</div>`;
-    const list = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join("")}</ul>`;
-    let h = `<div class="note-head">
-        <div class="note-meta"><span class="tag ${card.tag}">${TAG_LABEL[card.tag]}</span><span>${card.section}</span></div>
-        <h1>${card.title}</h1>
-      </div>`;
-    if (opts.showPrompt) h += `<div class="recall"><span class="eyebrow">Test yourself first</span><span>${card.prompt}</span></div>`;
-    if (card.formula) h += `<div class="formula">${card.formula}</div>`;
-    if (card.symbols) h += `<div class="scroll"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>SI unit</th></tr></thead><tbody>
-        ${card.symbols.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
-    if (card.table) h += `<div class="scroll"><table class="plain"><thead><tr>${card.table.head.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>
-        ${card.table.rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-    if (card.points) h += block("Key points", list(card.points));
-    if (card.diagram && window.Diagrams[card.diagram]) h += `<div class="figure">${window.Diagrams[card.diagram]()}</div>`;
-    if (card.model) h += `<div class="model"><h3>Exam-style answer</h3><p><b>Q:</b> ${card.model.q}</p><p><b>A:</b> ${card.model.a}</p></div>`;
-    if (card.traps) h += block("Exam traps", list(card.traps), "block traps");
-    if (card.example) h += `<details class="example"><summary>Worked example: try it first</summary>
-        <p class="q">${card.example.q}</p><ol>${card.example.steps.map((s) => `<li>${s}</li>`).join("")}</ol></details>`;
-    return `<article class="note">${h}</article>`;
+  // ---------- one flashcard: question side, then answer side ----------
+  // Each drawing gets its own ids so arrowheads keep working when several are on the page.
+  let figCount = 0;
+  function uniqueIds(svg) {
+    const p = "f" + (++figCount) + "-";
+    return svg.replace(/id="([\w-]+)"/g, `id="${p}$1"`).replace(/url\(#([\w-]+)\)/g, `url(#${p}$1)`);
+  }
+  // Question-side drawing: remove answer parts, as described in the export's README.
+  const frontCache = {};
+  function frontSvg(card) {
+    if (frontCache[card.id] != null) return frontCache[card.id];
+    if (!card.svg) return (frontCache[card.id] = "");
+    const doc = new DOMParser().parseFromString(card.svg, "image/svg+xml");
+    const root = doc.documentElement;
+    if (root.nodeName !== "svg") return (frontCache[card.id] = "");
+    root.querySelectorAll("text").forEach((el) => {
+      const cls = el.getAttribute("class") || "";
+      if (cls.includes("keep")) return;
+      const t = el.textContent.trim(), coloured = /\blb[argp]\b/.test(cls);
+      if ((coloured && t.length > 3) || t.length > 12) el.remove();
+    });
+    root.querySelectorAll(".ans").forEach((el) => el.remove());
+    return (frontCache[card.id] = new XMLSerializer().serializeToString(root));
+  }
+
+  function quickCheck(card, face) {
+    const q = card.qc;
+    const picked = face.picked;
+    const done = picked != null;
+    return `<div class="qc">
+      <span class="eyebrow">Quick check</span>
+      <p class="qc-q">${q.prompt}</p>
+      <div class="qc-opts">${q.options.map((o, i) => {
+        const cls = !done ? "" : i === q.answer ? " right" : i === picked ? " wrong" : " dim";
+        return `<button class="qc-opt${cls}" data-act="qc" data-i="${i}" type="button" ${done ? "disabled" : ""}>${o}${done && i === q.answer ? ' <span aria-label="correct answer">✓</span>' : done && i === picked ? ' <span aria-label="your answer">✗</span>' : ""}</button>`;
+      }).join("")}</div>
+      ${done ? `<p class="qc-fb ${picked === q.answer ? "ok" : "no"}" role="status">${picked === q.answer ? "✓ Correct!" : "✗ Not quite."} Show the answer to see why.</p>` : ""}
+    </div>`;
+  }
+
+  function formulaBox(card) {
+    if (card.kind !== "formula") return "";
+    return `<div class="fbox">
+      <div class="frow"><div class="formula">${card.formula}</div>
+        <span class="badge ${card.given ? "given" : "notgiven"}">${card.given ? "GIVEN on the formula sheet" : "NOT GIVEN: memorise"}</span></div>
+      <div class="scroll"><table><thead><tr><th>Symbol</th><th>Meaning</th><th>SI unit</th></tr></thead><tbody>
+        ${card.symbols.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>
+    </div>`;
+  }
+
+  function flashcard(t, card, face) {
+    const meta = `<div class="note-meta"><span class="tag k-${card.kind}">${KIND_LABEL[card.kind]}</span><span>${t.title} · ${card.section}</span></div>`;
+    if (!face.revealed) {
+      const fig = frontSvg(card);
+      return `<article class="note fc">
+        ${meta}
+        <p class="prompt-big">${card.question}</p>
+        ${fig ? `<div class="fc-fig">${uniqueIds(fig)}</div>` : ""}
+        ${quickCheck(card, face)}
+      </article>
+      <button class="btn reveal" data-act="reveal" type="button">Show the answer</button>`;
+    }
+    const q = card.qc;
+    const picked = face.picked;
+    return `<article class="note fc back">
+      ${meta}
+      <p class="fc-q-small">${card.question}</p>
+      ${card.zh ? `<p class="zh" lang="zh-HK">${card.zh}</p>` : ""}
+      ${formulaBox(card)}
+      <p class="fc-a">${card.answer}</p>
+      ${card.svg ? `<div class="fc-fig">${uniqueIds(card.svg)}</div>` : ""}
+      <div class="model qc-back">
+        <h3>Quick check</h3>
+        <p>${q.prompt}</p>
+        <p><b>Answer:</b> ${q.options[q.answer]}${picked == null ? "" : picked === q.answer ? ` <span class="ok">(you got it right)</span>` : ` <span class="no">(you chose: ${q.options[picked]})</span>`}</p>
+        <p>${q.explanation}</p>
+      </div>
+    </article>`;
   }
 
   function rateBar(topicId, cardId) {
@@ -222,53 +299,48 @@
 
   function viewCard() {
     const t = topicById(view.topic);
-    const i = t.cards.findIndex((c) => c.id === view.card);
-    const card = t.cards[i];
-    const prev = t.cards[i - 1], next = t.cards[i + 1];
+    const list = filteredCards(t, view.filter);
+    const cards = list.some((c) => c.id === view.card) ? list : t.cards;
+    const i = cards.findIndex((c) => c.id === view.card);
+    const card = cards[i];
+    const prev = cards[i - 1], next = cards[i + 1];
+    const face = view.face || (view.face = { revealed: false, picked: null });
     return `
       <div class="session-top">
         <button class="btn-ghost back" data-act="topic" data-topic="${t.id}" type="button">← ${t.title}</button>
-        <span class="session-count">${i + 1} / ${t.cards.length}</span>
+        <span class="session-count">${i + 1} / ${cards.length}</span>
       </div>
-      ${noteHtml(card, { showPrompt: true })}
+      ${flashcard(t, card, face)}
       <div class="pager">
         <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${prev ? prev.id : ""}" type="button" ${prev ? "" : "disabled"}>← Previous</button>
         <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${next ? next.id : ""}" type="button" ${next ? "" : "disabled"}>Next →</button>
       </div>
-      ${rateBar(t.id, card.id)}`;
+      ${face.revealed ? rateBar(t.id, card.id) : ""}`;
   }
 
-  function buildSession(topicIds) {
+  function buildSession(topicIds, filter) {
     const now = Date.now();
     const due = [], fresh = [];
-    topicIds.forEach((tid) => topicById(tid).cards.forEach((card) => {
+    topicIds.forEach((tid) => filteredCards(topicById(tid), filter).forEach((card) => {
       const s = stateOf(tid, card.id);
       if (!s) fresh.push({ topic: tid, card: card.id });
       else if (S.isDue(s, now)) due.push({ topic: tid, card: card.id, at: s.due });
     }));
     due.sort((a, b) => a.at - b.at);
     const queue = [...due, ...fresh.slice(0, cfg.newCardsPerSession)];
-    return { queue, i: 0, revealed: false, tally: { again: 0, hard: 0, good: 0, easy: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
+    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0, easy: 0 }, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
   }
 
   function viewSession() {
     const item = session.queue[session.i];
     const t = topicById(item.topic);
     const card = t.cards.find((c) => c.id === item.card);
-    const top = `<div class="session-top">
+    return `<div class="session-top">
         <button class="btn-ghost back" data-act="end-session" type="button">← Stop</button>
         <span class="session-count">${session.i + 1} / ${session.queue.length}</span>
-      </div>`;
-    if (!session.revealed) {
-      return `${top}
-        <article class="note">
-          <div class="note-meta"><span class="tag ${card.tag}">${TAG_LABEL[card.tag]}</span><span>${card.title}</span></div>
-          <p class="prompt-big">${card.prompt}</p>
-          <p class="foot">Answer in your head, or write it down. Then check the note.</p>
-        </article>
-        <button class="btn reveal" data-act="reveal" type="button">Show the note</button>`;
-    }
-    return `${top}${noteHtml(card)}${rateBar(item.topic, item.card)}`;
+      </div>
+      ${flashcard(t, card, session.face)}
+      ${session.face.revealed ? rateBar(item.topic, item.card) : ""}`;
   }
 
   function viewDone() {
@@ -277,10 +349,11 @@
       <div class="login-mark" aria-hidden="true">✓</div>
       <h1>Session complete</h1>
       <p>Again ${tl.again} · Hard ${tl.hard} · Good ${tl.good} · Easy ${tl.easy}</p>
+      ${session.qc.total ? `<p>Quick checks: ${session.qc.right} / ${session.qc.total} correct</p>` : ""}
       <p class="foot">Cards you found hard come back sooner. Come back tomorrow for your next review.</p>
       <div class="row">
         <button class="btn" data-act="home" type="button">Back to home</button>
-        ${session.from ? `<button class="btn btn-line" data-act="topic" data-topic="${session.from}" type="button">See the checklist</button>` : ""}
+        ${session.from ? `<button class="btn btn-line" data-act="topic" data-topic="${session.from}" type="button">Back to ${topicById(session.from).title}</button>` : ""}
       </div>
     </section>`;
   }
@@ -392,20 +465,28 @@
   }
 
   let busy = false;
+  // true / false once the quick check was answered, null if it was skipped
+  const qcResult = (card, face) => (face && face.picked != null ? face.picked === card.qc.answer : null);
+
   async function rateFrom(el) {
     const rating = el.dataset.rating;
     el.classList.add("picked");
     if (view.name === "card") {
-      const next = await rate(view.topic, view.card, rating);
-      toast(rating === "again" ? "Saved. You'll see this again soon." : `Saved. Next review in ${next.interval === 1 ? "1 day" : next.interval + " days"}.`);
       const t = topicById(view.topic);
-      const i = t.cards.findIndex((c) => c.id === view.card);
-      return go(t.cards[i + 1] ? { name: "card", topic: t.id, card: t.cards[i + 1].id } : { name: "topic", topic: t.id });
+      const card = t.cards.find((c) => c.id === view.card);
+      const next = await rate(view.topic, view.card, rating, qcResult(card, view.face));
+      toast(rating === "again" ? "Saved. You'll see this again soon." : `Saved. Next review in ${next.interval === 1 ? "1 day" : next.interval + " days"}.`);
+      const list = filteredCards(t, view.filter);
+      const i = list.findIndex((c) => c.id === view.card);
+      return go(list[i + 1] ? { name: "card", topic: t.id, card: list[i + 1].id, filter: view.filter } : { name: "topic", topic: t.id, filter: view.filter });
     }
     if (view.name === "session") {
       const item = session.queue[session.i];
-      await rate(item.topic, item.card, rating);
+      const card = topicById(item.topic).cards.find((c) => c.id === item.card);
+      const qcRight = qcResult(card, session.face);
+      await rate(item.topic, item.card, rating, qcRight);
       session.tally[rating]++;
+      if (qcRight != null) { session.qc.total++; if (qcRight) session.qc.right++; }
       const key = item.topic + "/" + item.card;
       if (rating === "again" && (session.repeats[key] || 0) < 2) {
         // show it again a few cards later in this session
@@ -413,7 +494,7 @@
         session.queue.splice(Math.min(session.i + 4, session.queue.length), 0, { topic: item.topic, card: item.card });
       }
       session.i++;
-      session.revealed = false;
+      session.face = { revealed: false, picked: null };
       return go(session.i < session.queue.length ? { name: "session" } : { name: "done" });
     }
   }
@@ -427,13 +508,25 @@
     if (act === "profile") return go({ name: "profile" });
     if (act === "dash") { dash.student = dash.card = null; go({ name: "dash" }); return dash.data ? null : loadDash(); }
     if (act.startsWith("d-")) return handleDash(act, el);
-    if (act === "topic") return go({ name: "topic", topic: el.dataset.topic });
-    if (act === "card") return el.dataset.card && go({ name: "card", topic: el.dataset.topic, card: el.dataset.card });
+    // the unit page's filters are kept while moving between it and its cards
+    const keepFilter = (topic) => (view.topic === topic ? view.filter : null);
+    if (act === "topic") return go({ name: "topic", topic: el.dataset.topic, filter: keepFilter(el.dataset.topic) });
+    if (act === "card") return el.dataset.card && go({ name: "card", topic: el.dataset.topic, card: el.dataset.card, filter: keepFilter(el.dataset.topic) });
+    if (act === "filter-topic") { view.filter.topic = el.dataset.val; return render(); }
     if (act === "start-all" || act === "start-topic") {
-      session = buildSession(act === "start-all" ? TOPICS.map((t) => t.id) : [el.dataset.topic]);
-      return go(session.queue.length ? { name: "session" } : { name: "home" });
+      session = act === "start-all" ? buildSession(TOPICS.map((t) => t.id)) : buildSession([el.dataset.topic], view.filter);
+      if (!session.queue.length) return;
+      return go({ name: "session" });
     }
-    if (act === "reveal") { session.revealed = true; return go({ name: "session" }); }
+    if (act === "qc") {
+      const face = view.name === "session" ? session.face : view.face;
+      if (face.picked == null) face.picked = Number(el.dataset.i);
+      return render();
+    }
+    if (act === "reveal") {
+      (view.name === "session" ? session.face : view.face).revealed = true;
+      return go(view);
+    }
     if (act === "end-session") return go(session.from ? { name: "topic", topic: session.from } : { name: "home" });
     if (act === "rate") {
       if (busy) return;
@@ -461,12 +554,14 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea")) return;
-    if (view.name === "session" && !session.revealed && (e.key === " " || e.key === "Enter")) {
+    const face = view.name === "session" ? session.face : view.name === "card" ? view.face : null;
+    if (!face) return;
+    if (!face.revealed && (e.key === " " || e.key === "Enter") && !e.target.closest("button")) {
       e.preventDefault();
       return handle("reveal");
     }
     const idx = ["1", "2", "3", "4"].indexOf(e.key);
-    if (idx >= 0 && (view.name === "card" || (view.name === "session" && session.revealed))) {
+    if (idx >= 0 && face.revealed) {
       const btn = document.querySelector(`.rb.${S.RATINGS[idx]}`);
       if (btn) handle("rate", btn);
     }
@@ -489,7 +584,7 @@
       // forget the previous person's data (shared iPads)
       Object.keys(progress).forEach((k) => delete progress[k]);
       profile = null; session = null;
-      Object.assign(dash, { data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
+      Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
       loginError = err || "";
       return go({ name: "login" });
     }
@@ -521,6 +616,10 @@
     catch (err) { toast("Could not save. Check your internet connection."); }
   });
 
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.filter === "formula" && view.filter) { view.filter.formula = e.target.checked; render(); }
+  });
+
   document.addEventListener("change", async (e) => {
     if (e.target.id !== "roster-file" || !e.target.files[0]) return;
     const file = e.target.files[0];
@@ -536,6 +635,7 @@
     const k = e.target.dataset && e.target.dataset.input;
     if (!k) return;
     dash[k] = e.target.value;
+    if (k === "topic") dash.sub = "all";
     const id = e.target.id, pos = e.target.selectionStart;
     render();
     const again = $(id);

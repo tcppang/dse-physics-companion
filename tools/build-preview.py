@@ -6,7 +6,7 @@ root = pathlib.Path(__file__).resolve().parent.parent / "public"
 html = (root / "index.html").read_text()
 body = html.split("<!--APP-->")[1].split("<!--/APP-->")[0]
 fonts = re.search(r'<link rel="stylesheet" href="(https://fonts[^"]+)">', html).group(1)
-css = (root / "css/style.css").read_text()
+css = "\n".join((root / href).read_text() for href in re.findall(r'<link rel="stylesheet" href="(css/[^"]+)">', html))
 scripts = re.findall(r'<script src="([^"]+)"></script>', html)
 def source(path):
     text = (root / path).read_text()

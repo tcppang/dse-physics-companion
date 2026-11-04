@@ -38,6 +38,15 @@
     return { students: out, rosterCount: roster.length, sample: raw.sample, preview: raw.preview };
   }
 
+  // The unit chosen in the dashboard, narrowed to one topic when a topic is chosen.
+  function scopeOf(state) {
+    const t = window.TOPICS.find((x) => x.id === state.topic) || window.TOPICS[0];
+    const sec = t.sections[Number(state.sub)];
+    if (state.sub == null || state.sub === "all" || sec == null) return t;
+    return { ...t, sections: [sec], cards: t.cards.filter((c) => c.section === sec) };
+  }
+  const qcText = (right, wrong) => (right + wrong ? pct(right, right + wrong) + "%" : "–");
+
   // ---------- numbers ----------
   function studentStats(st, topic, now) {
     const cards = (st.progress || {})[topic.id] || {};
@@ -61,13 +70,14 @@
 
   function cardStats(students, topic) {
     return topic.cards.map((card, index) => {
-      const d = { again: 0, hard: 0, good: 0, easy: 0, none: 0, mastered: 0, againTotal: 0 };
+      const d = { again: 0, hard: 0, good: 0, easy: 0, none: 0, mastered: 0, againTotal: 0, qcRight: 0, qcWrong: 0 };
       students.forEach((st) => {
         const s = ((st.progress || {})[topic.id] || {})[card.id];
         if (!s) { d.none++; return; }
         d[s.lastRating]++;
         if (S.status(s) === "mastered") d.mastered++;
         d.againTotal += (s.history || []).filter((h) => h.r === "again").length;
+        if (s.qc) { d.qcRight += s.qc.right; d.qcWrong += s.qc.wrong; }
       });
       d.started = students.length - d.none;
       d.struggle = d.started ? (d.again + d.hard) / d.started : 0;
@@ -102,8 +112,13 @@
           <option value="all"${state.cls === "all" ? " selected" : ""}>All groups</option>
           ${classes.map((c) => `<option value="${esc(c)}"${state.cls === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
         </select></label>
-      ${window.TOPICS.length > 1 ? `<label class="field"><span>Topic</span>
+      ${window.TOPICS.length > 1 ? `<label class="field"><span>Unit</span>
         <select id="d-topic" data-input="topic">${window.TOPICS.map((t) => `<option value="${t.id}"${state.topic === t.id ? " selected" : ""}>${t.title}</option>`).join("")}</select></label>` : ""}
+      <label class="field"><span>Topic</span>
+        <select id="d-sub" data-input="sub">
+          <option value="all"${!state.sub || state.sub === "all" ? " selected" : ""}>All topics</option>
+          ${(window.TOPICS.find((t) => t.id === state.topic) || window.TOPICS[0]).sections.map((sec, i) => `<option value="${i}"${String(state.sub) === String(i) ? " selected" : ""}>${sec}</option>`).join("")}
+        </select></label>
       <label class="field grow"><span>Find a student</span>
         <input id="d-query" data-input="query" type="search" placeholder="Name, email or student ID" value="${esc(state.query)}"></label>
       <div class="filter-btns">
@@ -116,7 +131,7 @@
 
   // ---------- views ----------
   function overview(state) {
-    const topic = window.TOPICS.find((t) => t.id === state.topic);
+    const topic = scopeOf(state);
     const now = Date.now();
     const list = filtered(state);
     const rows = list.map((st) => ({ st, c: studentStats(st, topic, now) }));
@@ -156,13 +171,14 @@
       <p class="foot">Sorted by the share of students whose latest rating was Again or Hard. Re-teach the cards at the top. Tap a card to see who needs help.</p>
       ${ratingLegend}
       <div class="scroll"><table class="dtable">
-        <thead><tr><th>Card</th><th class="w-bar">Latest ratings (${list.length} students)</th><th class="n">Again / Hard</th><th class="n">Mastered</th><th class="n">Again presses</th></tr></thead>
+        <thead><tr><th>Card</th><th class="w-bar">Latest ratings (${list.length} students)</th><th class="n">Again / Hard</th><th class="n">Mastered</th><th class="n">Quick check right</th><th class="n">Again presses</th></tr></thead>
         <tbody>${stats.map(({ card, d }) => `
           <tr class="click" data-act="d-card" data-card="${card.id}" tabindex="0">
             <td><b>${card.title}</b><small>${card.section}</small></td>
             <td class="w-bar">${ratingBar(d, list.length)}</td>
             <td class="n ${d.struggle >= 0.4 ? "warn" : ""}">${d.started ? pct(d.again + d.hard, d.started) + "%" : "–"}</td>
             <td class="n">${pct(d.mastered, list.length)}%</td>
+            <td class="n ${d.qcRight + d.qcWrong >= 3 && d.qcRight / (d.qcRight + d.qcWrong) < 0.6 ? "warn" : ""}">${qcText(d.qcRight, d.qcWrong)}</td>
             <td class="n">${d.againTotal}</td>
           </tr>`).join("")}</tbody>
       </table></div>
@@ -201,7 +217,7 @@
   function studentView(state) {
     const st = state.data.students.find((s) => s.uid === state.student);
     if (!st) return `<button class="btn-ghost back" data-act="d-back" type="button">← Class dashboard</button><p class="empty">Student not found.</p>`;
-    const topic = window.TOPICS.find((t) => t.id === state.topic);
+    const topic = scopeOf(state);
     const now = Date.now();
     const c = studentStats(st, topic, now);
     const cards = (st.progress || {})[topic.id] || {};
@@ -220,7 +236,7 @@
         <section class="dash-sec">
           <h2>${sec}</h2>
           <div class="scroll"><table class="dtable cols">
-            <thead><tr><th>Card</th><th>Status</th><th>Last rating</th><th class="n">Times rated</th><th class="n">Again presses</th><th>Next review</th></tr></thead>
+            <thead><tr><th>Card</th><th>Status</th><th>Last rating</th><th class="n">Times rated</th><th class="n">Quick check</th><th>Next review</th></tr></thead>
             <tbody>${topic.cards.filter((x) => x.section === sec).map((card) => {
               const s = cards[card.id];
               const hist = (s && s.history) || [];
@@ -229,7 +245,7 @@
                 <td>${chip(S.status(s))}</td>
                 <td>${s ? `<span class="rt ${s.lastRating}">${RATING_LABEL[s.lastRating]}</span> <small class="inline">${ago(s.last, now).toLowerCase()}</small>` : "–"}</td>
                 <td class="n">${hist.length}</td>
-                <td class="n ${hist.filter((h) => h.r === "again").length >= 2 ? "warn" : ""}">${hist.filter((h) => h.r === "again").length}</td>
+                <td class="n ${s && s.qc && s.qc.last === false ? "warn" : ""}">${s && s.qc ? `${s.qc.right}/${s.qc.right + s.qc.wrong}` : "–"}</td>
                 <td class="nowrap">${!s ? "–" : s.due < startOfToday(now) ? `<span class="warn">Overdue</span>` : S.isDue(s, now) ? "Today" : new Date(s.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
               </tr>`;
             }).join("")}</tbody>
@@ -238,7 +254,7 @@
   }
 
   function cardView(state) {
-    const topic = window.TOPICS.find((t) => t.id === state.topic);
+    const topic = scopeOf(state);
     const card = topic.cards.find((c) => c.id === state.card);
     const list = filtered(state);
     const { d } = cardStats(list, topic).find((x) => x.card.id === card.id);
@@ -252,7 +268,7 @@
       <button class="btn-ghost back" data-act="d-back" type="button">← Class dashboard</button>
       <div class="eyebrow">${esc(card.section)}${state.cls !== "all" ? " · " + esc(state.cls) : ""}</div>
       <h1>${card.title}</h1>
-      <p class="foot">${card.prompt}</p>
+      <p class="foot">Quick check: ${card.qc.prompt} (${card.qc.options[card.qc.answer]}) · ${qcText(d.qcRight, d.qcWrong)} right so far</p>
       ${ratingBar(d, list.length)}
       ${ratingLegend}
       <div class="groups">${["again", "hard", "none", "good", "easy"].map((g) => `
@@ -372,11 +388,11 @@
 
   // ---------- CSV export ----------
   function csv(state) {
-    const topic = window.TOPICS.find((t) => t.id === state.topic);
+    const topic = scopeOf(state);
     const now = Date.now();
     const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
     const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Last active",
-      ...topic.cards.map((c) => strip(c.title))];
+      ...topic.cards.map((c) => c.id)];
     const rows = filtered(state).map((st) => {
       const c = studentStats(st, topic, now);
       const cards = (st.progress || {})[topic.id] || {};
