@@ -10,7 +10,7 @@ window.APP_CONFIG = {
   // Teacher accounts: these open the class dashboard instead of the student view.
   // They can be school or personal Google accounts.
   // Must match the list in firestore.rules, which is what actually grants access to student data.
-  teacherEmails: ["teacher@plklsp.edu.hk"],
+  teacherEmails: ["tcppang819@gmail.com", "tcp@plklsp.edu.hk"],
 
   // Extra (non-teacher) accounts allowed to sign in, e.g. a test account.
   // Must also be added to firestore.rules.
@@ -22,7 +22,14 @@ window.APP_CONFIG = {
 
   // Paste the config from Firebase console → Project settings → Your apps → Web app.
   // Leave as null to run in preview mode (progress saved on this device only).
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyBoLl-7HALSrMEmhujIge_ZtwMtxauVmow",
+    authDomain: "dse-flashcard.firebaseapp.com",
+    projectId: "dse-flashcard",
+    storageBucket: "dse-flashcard.firebasestorage.app",
+    messagingSenderId: "1018842002555",
+    appId: "1:1018842002555:web:814076e2649ca51ce61ede"
+  },
   /* Example:
   firebase: {
     apiKey: "AIza...",

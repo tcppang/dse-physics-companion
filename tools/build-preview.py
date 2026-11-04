@@ -8,7 +8,14 @@ body = html.split("<!--APP-->")[1].split("<!--/APP-->")[0]
 fonts = re.search(r'<link rel="stylesheet" href="(https://fonts[^"]+)">', html).group(1)
 css = (root / "css/style.css").read_text()
 scripts = re.findall(r'<script src="([^"]+)"></script>', html)
-js = "\n".join(f"<script>\n{(root / s).read_text()}\n</script>" for s in scripts)
+def source(path):
+    text = (root / path).read_text()
+    if path.endswith("config.js"):
+        # The shareable preview always runs in demo mode and carries no real accounts.
+        text += '\nwindow.APP_CONFIG.firebase = null;\nwindow.APP_CONFIG.teacherEmails = ["teacher@" + window.APP_CONFIG.allowedDomain];\n'
+    return text
+
+js = "\n".join(f"<script>\n{source(s)}\n</script>" for s in scripts)
 
 out = f"""<title>DSE Physics Companion</title>
 <meta name="claude:viewport-fit-sides" content="cover">

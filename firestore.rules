@@ -11,7 +11,7 @@ service cloud.firestore {
     function isTeacher() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in ['teacher@plklsp.edu.hk'];
+        && request.auth.token.email.lower() in ['tcppang819@gmail.com', 'tcp@plklsp.edu.hk'];
     }
 
     // Other non-school accounts allowed to sign in (keep in step with extraAllowedEmails in config.js).
