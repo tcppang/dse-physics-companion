@@ -73,7 +73,25 @@
     return next.interval === 1 ? "1 day" : next.interval + " days";
   }
 
-  const api = { schedule, status, isDue, preview, dayKey, RATINGS, DAY, MIN };
+  // ---------- the four answer groups ----------
+  // A card is answered (quick check) and the student says, BEFORE seeing the result, whether they are sure.
+  //   cc = correct and confident     ch = correct with hesitation
+  //   ic = incorrect but confident   ih = incorrect and hesitant (includes "I don't know")
+  const GROUPS = ["ic", "ih", "ch", "cc"];               // order to show them in: misconceptions first
+  const GROUP_RATING = { cc: "good", ch: "hard", ic: "again", ih: "again" };
+  const groupOf = (correct, confident) => (correct ? (confident ? "cc" : "ch") : confident ? "ic" : "ih");
+
+  // The latest group for a saved card. Ratings saved before the groups existed get a best guess.
+  function group(s) {
+    if (!s || !s.lastRating) return null;
+    if (s.group) return s.group;
+    const right = s.qc ? s.qc.last : undefined;
+    const sure = s.lastRating === "good" || s.lastRating === "easy";
+    if (right === undefined) return sure ? "cc" : s.lastRating === "hard" ? "ch" : "ih";
+    return groupOf(right, sure);
+  }
+
+  const api = { schedule, status, isDue, preview, dayKey, RATINGS, DAY, MIN, GROUPS, GROUP_RATING, groupOf, group };
   root.SRS = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

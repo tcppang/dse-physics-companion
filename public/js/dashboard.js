@@ -5,6 +5,9 @@
   // Students see three buttons; older "easy" ratings count as Confident.
   const RATING_LABEL = { again: "Again", hard: "Not sure", good: "Confident", easy: "Confident" };
   const rk = (r) => (r === "easy" ? "good" : r);
+  // the four answer groups (SRS.group): correct/incorrect × confident/hesitant
+  const GLABEL = { cc: "Correct and confident", ch: "Correct with hesitation", ic: "Incorrect but confident", ih: "Incorrect and hesitant" };
+  const GSHORT = { cc: "Knew it", ch: "Correct, unsure", ic: "Misconception", ih: "Gap" };
   const STATUS_LABEL = { new: "Not started", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
   const WEEK = 7 * S.DAY;
 
@@ -53,12 +56,13 @@
   // ---------- numbers ----------
   function studentStats(st, topic, now) {
     const cards = (st.progress || {})[topic.id] || {};
-    const c = { new: 0, learning: 0, reviewing: 0, mastered: 0, overdue: 0, ratings7: 0, again7: 0, last: st.lastActive || 0 };
+    const c = { g: { cc: 0, ch: 0, ic: 0, ih: 0 }, new: 0, learning: 0, reviewing: 0, mastered: 0, overdue: 0, ratings7: 0, again7: 0, last: st.lastActive || 0 };
     const today = startOfToday(now);
     topic.cards.forEach((card) => {
       const s = cards[card.id];
       c[S.status(s)]++;
       if (!s) return;
+      c.g[S.group(s) || "ih"]++;
       if (s.due < today) c.overdue++;
       c.last = Math.max(c.last, s.last || 0);
       (s.history || []).forEach((h) => {
@@ -73,17 +77,18 @@
 
   function cardStats(students, topic) {
     return topic.cards.map((card, index) => {
-      const d = { again: 0, hard: 0, good: 0, none: 0, mastered: 0, againTotal: 0, qcRight: 0, qcWrong: 0 };
+      const d = { cc: 0, ch: 0, ic: 0, ih: 0, none: 0, mastered: 0, againTotal: 0, qcRight: 0, qcWrong: 0 };
       students.forEach((st) => {
         const s = ((st.progress || {})[topic.id] || {})[card.id];
         if (!s) { d.none++; return; }
-        d[rk(s.lastRating)]++;
+        d[S.group(s) || "ih"]++;
         if (S.status(s) === "mastered") d.mastered++;
         d.againTotal += (s.history || []).filter((h) => h.r === "again").length;
         if (s.qc) { d.qcRight += s.qc.right; d.qcWrong += s.qc.wrong; }
       });
       d.started = students.length - d.none;
-      d.struggle = d.started ? (d.again + d.hard) / d.started : 0;
+      d.wrong = d.ic + d.ih;
+      d.struggle = d.started ? d.wrong / d.started : 0;
       return { card, index, d };
     });
   }
@@ -98,12 +103,12 @@
   // ---------- pieces ----------
   function ratingBar(d, total) {
     const w = (n) => (total ? (100 * n) / total : 0) + "%";
-    return `<div class="rbar" role="img" aria-label="Latest ratings: ${d.again} Again, ${d.hard} Not sure, ${d.good} Confident, ${d.none} not rated">
-      <i style="width:${w(d.again)};background:var(--again)"></i><i style="width:${w(d.hard)};background:var(--hard)"></i><i style="width:${w(d.good)};background:var(--good)"></i></div>`;
+    return `<div class="rbar" role="img" aria-label="Latest results: ${d.ic} incorrect but confident, ${d.ih} incorrect and hesitant, ${d.ch} correct with hesitation, ${d.cc} correct and confident, ${d.none} not answered">
+      <i style="width:${w(d.ic)};background:var(--again)"></i><i style="width:${w(d.ih)};background:var(--cold)"></i><i style="width:${w(d.ch)};background:var(--hard)"></i><i style="width:${w(d.cc)};background:var(--good)"></i></div>`;
   }
   const ratingLegend = `<div class="legend">
-      <span style="--c:var(--again)">Again</span><span style="--c:var(--hard)">Not sure</span>
-      <span style="--c:var(--good)">Confident</span><span style="--c:var(--surface-2)">Not rated yet</span></div>`;
+      <span style="--c:var(--again)">Incorrect but confident</span><span style="--c:var(--cold)">Incorrect and hesitant</span>
+      <span style="--c:var(--hard)">Correct with hesitation</span><span style="--c:var(--good)">Correct and confident</span><span style="--c:var(--surface-2)">Not answered</span></div>`;
   const tile = (value, label, sub = "") => `<div class="tile"><b>${value}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const chip = (status) => `<span class="chip ${status}">${STATUS_LABEL[status]}</span>`;
 
@@ -206,20 +211,20 @@
   }
 
   function cardsTab(list, topic) {
-    const stats = cardStats(list, topic).sort((a, b) => b.d.struggle - a.d.struggle || b.d.againTotal - a.d.againTotal);
+    const stats = cardStats(list, topic).sort((a, b) => b.d.struggle - a.d.struggle || b.d.ic - a.d.ic);
     return `<section class="dash-sec">
-      <p class="foot">Sorted by the share of students whose latest rating was Again or Not sure. Re-teach the cards at the top. Tap a card to see who needs help.</p>
+      <p class="foot">Each student's latest answer to each card. Sorted by the share answered wrongly. <b>Misconceptions</b> are students who were confident but wrong: re-teach these first. Tap a card to see who is in each group.</p>
       ${ratingLegend}
       <div class="scroll"><table class="dtable">
-        <thead><tr><th>Card</th><th class="w-bar">Latest ratings (${list.length} students)</th><th class="n">Again / Not sure</th><th class="n">Mastered</th><th class="n">Quick check right</th><th class="n">Again presses</th></tr></thead>
+        <thead><tr><th>Card</th><th class="w-bar">Latest results (${list.length} students)</th><th class="n">Wrong</th><th class="n">Misconceptions</th><th class="n">Correct but unsure</th><th class="n">Mastered</th></tr></thead>
         <tbody>${stats.map(({ card, d }) => `
           <tr class="click" data-act="d-card" data-card="${card.id}" tabindex="0">
             <td><b>${card.title}</b><small>${card.section}</small></td>
             <td class="w-bar">${ratingBar(d, list.length)}</td>
-            <td class="n ${d.struggle >= 0.4 ? "warn" : ""}">${d.started ? pct(d.again + d.hard, d.started) + "%" : "–"}</td>
+            <td class="n ${d.struggle >= 0.4 ? "warn" : ""}">${d.started ? pct(d.wrong, d.started) + "%" : "–"}</td>
+            <td class="n ${d.ic >= 2 ? "warn" : ""}">${d.ic}</td>
+            <td class="n">${d.ch}</td>
             <td class="n">${pct(d.mastered, list.length)}%</td>
-            <td class="n ${d.qcRight + d.qcWrong >= 3 && d.qcRight / (d.qcRight + d.qcWrong) < 0.6 ? "warn" : ""}">${qcText(d.qcRight, d.qcWrong)}</td>
-            <td class="n">${d.againTotal}</td>
           </tr>`).join("")}</tbody>
       </table></div>
     </section>`;
@@ -231,22 +236,23 @@
     const val = {
       class: (r) => (r.st.class || "~") + (r.st.homeroom || "") + String(r.st.classNo || 99).padStart(3, "0"),
       name: (r) => (r.st.name || "").toLowerCase(),
-      mastered: (r) => r.c.mastered, learning: (r) => r.c.learning, overdue: (r) => r.c.overdue,
+      mastered: (r) => r.c.mastered, learning: (r) => r.c.learning, misc: (r) => r.c.g.ic, overdue: (r) => r.c.overdue,
       ratings7: (r) => r.c.ratings7, last: (r) => r.c.last,
       streak: (r) => r.streak.current * 1000 + r.streak.best, badges: (r) => r.badges, level: (r) => r.st.xpTotal || 0
     }[key];
     rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
     const th = (k, label, cls = "") => `<th class="${cls}"><button class="sort${key === k ? " on" : ""}" data-act="d-sort" data-key="${k}" type="button">${label}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
     return `<section class="dash-sec">
-      <p class="foot">"Learning" = cards the student last rated Again or Not sure. "Overdue" = reviews they have not done. Streak in red = it ends unless they study today. Tap a student for card-by-card detail.</p>
+      <p class="foot">"Learning" = cards not yet answered correctly and confidently. "Misconceptions" = cards answered wrongly while confident. "Overdue" = reviews they have not done. Streak in red = it ends unless they study today. Tap a student for card-by-card detail.</p>
       <div class="scroll"><table class="dtable">
-        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("level", "Level", "n")}${th("streak", "Streak", "n")}${th("badges", "Badges", "n")}${th("last", "Last active")}</tr></thead>
+        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("misc", "Misconceptions", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("level", "Level", "n")}${th("streak", "Streak", "n")}${th("badges", "Badges", "n")}${th("last", "Last active")}</tr></thead>
         <tbody>${rows.map(({ st, c, streak, badges, lv, xpWeek }) => `
           <tr class="click" data-act="d-student" data-uid="${esc(st.uid)}" tabindex="0">
             <td class="nowrap">${esc(st.class || "–")}<small>${esc(st.homeroom)}${st.classNo ? " (" + st.classNo + ")" : ""}</small></td>
             <td><b>${esc(st.name)}</b> ${esc(st.nameZh)}<small>${esc(st.email)}</small></td>
             <td class="w-bar"><div class="mbar"><div class="bar"><i class="m" style="width:${c.pct}%"></i><i class="v" style="width:${pct(c.reviewing, c.total)}%"></i><i class="l" style="width:${pct(c.learning, c.total)}%"></i></div><span>${c.mastered}/${c.total}</span></div></td>
             <td class="n ${c.learning >= 5 ? "warn" : ""}">${c.learning}</td>
+            <td class="n ${c.g.ic >= 3 ? "warn" : ""}">${c.g.ic}</td>
             <td class="n ${c.overdue >= 5 ? "warn" : ""}">${c.overdue}</td>
             <td class="n">${c.ratings7}</td>
             <td class="n" title="${(st.xpTotal || 0).toLocaleString("en")} XP in total · ${xpWeek} XP this week">${st.signedIn === false ? "–" : lv.level}</td>
@@ -277,7 +283,8 @@
           return tile("Level " + lv.level, lv.title, `${(st.xpTotal || 0).toLocaleString("en")} XP · ${xpThisWeek(st, now)} this week · ${bw} boss${bw === 1 ? "" : "es"} beaten`)
             + tile(sk.current + " day" + (sk.current === 1 ? "" : "s"), "current streak", `best ${sk.best} · ${nb} badges`); })()}
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
-        ${tile(c.learning, "cards still learning", "last rated Again or Not sure")}
+        ${tile(c.g.ic, "misconceptions", "answered wrongly while confident")}
+        ${tile(c.g.ch, "correct but unsure", `${c.g.ih} gaps (wrong and unsure)`)}
         ${tile(c.overdue, "reviews overdue")}
         ${tile(c.ratings7, "ratings in the last 7 days")}
       </section>
@@ -285,14 +292,14 @@
         <section class="dash-sec">
           <h2>${sec}</h2>
           <div class="scroll"><table class="dtable cols">
-            <thead><tr><th>Card</th><th>Status</th><th>Last rating</th><th class="n">Times rated</th><th class="n">Quick check</th><th>Next review</th></tr></thead>
+            <thead><tr><th>Card</th><th>Status</th><th>Last result</th><th class="n">Times rated</th><th class="n">Quick check</th><th>Next review</th></tr></thead>
             <tbody>${topic.cards.filter((x) => x.section === sec).map((card) => {
               const s = cards[card.id];
               const hist = (s && s.history) || [];
               return `<tr>
                 <td><b>${card.title}</b></td>
                 <td>${chip(S.status(s))}</td>
-                <td>${s ? `<span class="rt ${rk(s.lastRating)}">${RATING_LABEL[s.lastRating]}</span> <small class="inline">${ago(s.last, now).toLowerCase()}</small>` : "–"}</td>
+                <td>${s ? `<span class="gl g-${S.group(s) || "ih"}">${GSHORT[S.group(s) || "ih"]}</span> <small class="inline">${ago(s.last, now).toLowerCase()}</small>` : "–"}</td>
                 <td class="n">${hist.length}</td>
                 <td class="n ${s && s.qc && s.qc.last === false ? "warn" : ""}">${s && s.qc ? `${s.qc.right}/${s.qc.right + s.qc.wrong}` : "–"}</td>
                 <td class="nowrap">${!s ? "–" : s.due < startOfToday(now) ? `<span class="warn">Overdue</span>` : S.isDue(s, now) ? "Today" : new Date(s.due).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
@@ -307,12 +314,12 @@
     const card = topic.cards.find((c) => c.id === state.card);
     const list = filtered(state);
     const { d } = cardStats(list, topic).find((x) => x.card.id === card.id);
-    const groups = { again: [], hard: [], good: [], none: [] };
+    const groups = { ic: [], ih: [], ch: [], cc: [], none: [] };
     list.forEach((st) => {
       const s = ((st.progress || {})[topic.id] || {})[card.id];
-      groups[s ? rk(s.lastRating) : "none"].push(st);
+      groups[s ? S.group(s) || "ih" : "none"].push(st);
     });
-    const label = { again: "Last rated Again", hard: "Last rated Not sure", good: "Last rated Confident", none: "Not rated yet" };
+    const label = { ...GLABEL, none: "Not answered yet" };
     return `
       <button class="btn-ghost back" data-act="d-back" type="button">← Class dashboard</button>
       <div class="eyebrow">${esc(card.section)}${state.cls !== "all" ? " · " + esc(state.cls) : ""}</div>
@@ -320,9 +327,9 @@
       <p class="foot">Quick check: ${card.qc.prompt} (${card.qc.options[card.qc.answer]}) · ${qcText(d.qcRight, d.qcWrong)} right so far</p>
       ${ratingBar(d, list.length)}
       ${ratingLegend}
-      <div class="groups">${["again", "hard", "none", "good"].map((g) => `
+      <div class="groups">${["ic", "ih", "ch", "cc", "none"].map((g) => `
         <section class="group">
-          <h3><span class="rt ${g}">${label[g]}</span> <span class="count">${groups[g].length}</span></h3>
+          <h3><span class="gl g-${g}">${label[g]}</span> <span class="count">${groups[g].length}</span></h3>
           ${groups[g].length ? `<ul>${groups[g].sort((a, b) => (a.class + a.homeroom + String(a.classNo).padStart(3, "0")).localeCompare(b.class + b.homeroom + String(b.classNo).padStart(3, "0")))
             .map((st) => `<li><button class="link" data-act="d-student" data-uid="${esc(st.uid)}" type="button">${esc(st.name)} ${esc(st.nameZh)} <small class="inline">${esc(st.class)}${st.homeroom ? " " + esc(st.homeroom) : ""}${st.classNo ? " (" + st.classNo + ")" : ""}</small></button></li>`).join("")}</ul>` : `<p class="foot">None</p>`}
         </section>`).join("")}</div>`;
@@ -440,17 +447,17 @@
     const topic = scopeOf(state);
     const now = Date.now();
     const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Streak", "Best streak", "Badges", "Level", "XP total", "XP this week", "Bosses beaten", "Last active",
+    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Correct and confident", "Correct with hesitation", "Incorrect but confident", "Incorrect and hesitant", "Overdue", "Ratings last 7 days", "Streak", "Best streak", "Badges", "Level", "XP total", "XP this week", "Bosses beaten", "Last active",
       ...topic.cards.map((c) => c.id)];
     const rows = filtered(state).map((st) => {
       const c = studentStats(st, topic, now);
       const cards = (st.progress || {})[topic.id] || {};
-      return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
+      return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.g.cc, c.g.ch, c.g.ic, c.g.ih, c.overdue, c.ratings7,
         ...(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
           return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st), boss: st.boss }).filter((b) => b.earned).length,
             window.Game.level(st.xpTotal).level, st.xpTotal || 0, xpThisWeek(st, now), Object.values(st.boss || {}).filter((b) => b && b.wonAt).length]; })(),
         c.last ? new Date(c.last).toISOString().slice(0, 10) : "",
-        ...topic.cards.map((card) => (cards[card.id] ? RATING_LABEL[cards[card.id].lastRating] : ""))];
+        ...topic.cards.map((card) => (cards[card.id] ? GLABEL[S.group(cards[card.id]) || "ih"] : ""))];
     });
     return "﻿" + [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n");
   }

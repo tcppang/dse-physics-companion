@@ -4,14 +4,15 @@
   const Store = window.Store;
   const TOPICS = window.TOPICS;
   const COMING_SOON = [];
-  // Three buttons for students. They map onto the scheduler's ratings; "easy" is kept only so
-  // older saved ratings still display (as Confident).
-  const BUTTONS = [
-    { rating: "again", label: "Again", hint: "I didn't know it" },
-    { rating: "hard", label: "Not sure", hint: "I half knew it" },
-    { rating: "good", label: "Confident", hint: "I knew it" }
-  ];
+  // Scheduler ratings, set from the answer group (SRS.GROUP_RATING). "easy" only appears in older saved data.
   const RATING_LABEL = { again: "Again", hard: "Not sure", good: "Confident", easy: "Confident" };
+  // The four answer groups (see SRS.group): label, short label, and what the student is told.
+  const GROUP = {
+    cc: { label: "Correct and confident", short: "Knew it", tip: "You know this one." },
+    ch: { label: "Correct with hesitation", short: "Correct, unsure", tip: "Right, but you weren't sure. It comes back tomorrow to make it stick." },
+    ic: { label: "Incorrect but confident", short: "Misconception", tip: "You were sure, but this is wrong: a misconception. Read the answer carefully. It comes back in 10 minutes." },
+    ih: { label: "Incorrect and hesitant", short: "Gap", tip: "A gap to fill. Read the answer, then try it again in 10 minutes." }
+  };
   const STATUS_LABEL = { new: "New", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
   const KIND_LABEL = { formula: "Formula card", concept: "Question" };
 
@@ -390,7 +391,7 @@
       }).join("")}`;
   }
 
-  async function rate(topicId, cardId, rating, qcRight) {
+  async function rate(topicId, cardId, rating, qcRight, group) {
     const now = Date.now();
     const prev = stateOf(topicId, cardId);
     const wasDue = !!prev && S.isDue(prev, now);
@@ -399,6 +400,7 @@
     const h = next.history[next.history.length - 1];
     if (qcRight != null) h.q = qcRight ? 1 : 0;
     if (wasDue) h.d = 1;
+    if (group) { h.g = group; next.group = group; }
     const before = snapshot();
     if (qcRight != null) {
       const q = next.qc || { right: 0, wrong: 0 };
@@ -441,33 +443,9 @@
     </section>`;
   }
 
-  function viewHome() {
-    const now = Date.now();
-    const all = TOPICS.map((t) => ({ t, c: counts(t, now) }));
-    const due = all.reduce((a, x) => a + x.c.due, 0);
-    const fresh = all.reduce((a, x) => a + x.c.new, 0);
-    const mastered = all.reduce((a, x) => a + x.c.mastered, 0);
-    const first = (user.name || "").split(" ")[0];
-    return `
-      <div class="eyebrow">HKDSE Physics · Notes</div>
-      <h1>Hi ${esc(first)}</h1>
-      ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`}</p>` : ""}
-      ${user.role === "student" ? `<div class="hero-row">${playerCard()}${streakPanel()}</div>` : ""}
-      ${user.role === "student" ? badgeStrip() : ""}
-      <section class="today" aria-labelledby="today-h">
-        <h2 id="today-h">Today</h2>
-        <div class="today-nums">
-          <div class="num"><b>${due}</b><span>cards due</span></div>
-          <div class="num"><b>${Math.min(fresh, cfg.newCardsPerSession)}</b><span>new to learn</span></div>
-          <div class="num"><b>${mastered}</b><span>mastered</span></div>
-        </div>
-        <div class="row">
-          <button class="btn" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, Math.min(fresh, cfg.newCardsPerSession)) : "All done for today"}</button>
-        </div>
-      </section>
-      ${user.role === "student" ? questCard() + challengeCard() : ""}
-      ${journeyMap(all)}
-      <section class="topic-list" aria-labelledby="topics-h">
+  // ---------- tabs: Today · Learn · Review · Goals · Badges ----------
+  function unitList(all) {
+    return `<section class="topic-list" aria-labelledby="topics-h">
         <h2 id="topics-h">Units</h2>
         ${all.map(({ t, c }) => `
           <button class="topic u-${t.id}" data-act="topic" data-topic="${t.id}" type="button">
@@ -481,6 +459,108 @@
           </button>`).join("")}
         ${COMING_SOON.length ? `<div class="soon" aria-label="Coming soon">${COMING_SOON.map((n) => `<span>${n} · soon</span>`).join("")}</div>` : ""}
       </section>`;
+  }
+
+  // every card the student has answered, by its latest group
+  function groupedCards() {
+    const out = { cc: [], ch: [], ic: [], ih: [] };
+    TOPICS.forEach((t) => t.cards.forEach((card) => {
+      const s = stateOf(t.id, card.id), g = S.group(s);
+      if (g) out[g].push({ t, card, s });
+    }));
+    Object.values(out).forEach((list) => list.sort((a, b) => (b.s.last || 0) - (a.s.last || 0)));
+    return out;
+  }
+
+  // Today: what to do now
+  function viewHome() {
+    if (user.role !== "student") return viewLearn();
+    const now = Date.now();
+    const all = TOPICS.map((t) => ({ t, c: counts(t, now) }));
+    const due = all.reduce((a, x) => a + x.c.due, 0);
+    const fresh = all.reduce((a, x) => a + x.c.new, 0);
+    const first = (user.name || "").split(" ")[0];
+    const groups = groupedCards();
+    const qs = questsNow();
+    const lv = levelNow();
+    const newCount = Math.min(fresh, cfg.newCardsPerSession);
+    return `
+      <div class="eyebrow">HKDSE Physics</div>
+      <h1>Hi ${esc(first)}</h1>
+      ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`} · Level ${lv.level} ${lv.title}</p>` : ""}
+      <section class="today study-hero" aria-labelledby="today-h">
+        <h2 id="today-h">Today</h2>
+        <div class="today-nums">
+          <div class="num"><b>${due}</b><span>cards due</span></div>
+          <div class="num"><b>${newCount}</b><span>new to learn</span></div>
+        </div>
+        <button class="btn big" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, newCount) : "All done for today"}</button>
+      </section>
+      ${groups.ic.length ? `<button class="callout g-ic" data-act="review-group" data-group="ic" type="button">
+          <b>${groups.ic.length} misconception${groups.ic.length === 1 ? "" : "s"} to fix</b>
+          <span>Cards you were confident about but got wrong. Fix these first →</span></button>` : ""}
+      ${streakPanel()}
+      <button class="mini-row" data-act="tab-goals" type="button">
+        <span><b>Weekly quests</b> ${qs.filter((q) => q.done).length} / ${qs.length} done</span>
+        <span><b>Class challenge</b> ${Math.min(100, Math.round(100 * (((challenge[myGroup()] || {}).xp || 0) / (((week.goal || {})[myGroup()]) || cfg.classGoal))))}%</span>
+        <span class="mini-go">Goals →</span>
+      </button>
+      ${badgeStrip()}`;
+  }
+
+  // Learn: the road map and the units (also the teacher's Notes page)
+  function viewLearn() {
+    const now = Date.now();
+    const all = TOPICS.map((t) => ({ t, c: counts(t, now) }));
+    return `
+      <div class="eyebrow">HKDSE Physics · Learn</div>
+      <h1>${user.role === "student" ? "Learn" : "Notes"}</h1>
+      ${journeyMap(all)}
+      ${unitList(all)}`;
+  }
+
+  // Review: every answered card in the four groups
+  function viewReview() {
+    const groups = groupedCards();
+    const sel = view.group || S.GROUPS.find((g) => groups[g].length) || "ic";
+    const list = groups[sel];
+    const total = S.GROUPS.reduce((a, g) => a + groups[g].length, 0);
+    const cell = (g) => `<button class="g4 g-${g}${g === sel ? " on" : ""}" data-act="review-group" data-group="${g}" type="button" aria-pressed="${g === sel}">
+        <b>${groups[g].length}</b><span>${GROUP[g].label}</span></button>`;
+    return `
+      <div class="eyebrow">Your answers</div>
+      <h1>Review</h1>
+      <p class="foot">Each card goes into a group by your latest answer: were you right, and were you sure? ${total ? `${total} cards answered so far.` : "Answer some cards to fill the groups."}</p>
+      <div class="matrix" role="group" aria-label="The four groups">
+        <span></span><span class="mx-h">Confident</span><span class="mx-h">Not sure</span>
+        <span class="mx-h side">Correct</span>${cell("cc")}${cell("ch")}
+        <span class="mx-h side">Incorrect</span>${cell("ic")}${cell("ih")}
+      </div>
+      <section class="section">
+        <div class="bs-head"><h2 class="gl-h g-${sel}">${GROUP[sel].label}</h2>
+          ${list.length ? `<button class="btn" data-act="practise-group" data-group="${sel}" type="button">Practise these ${Math.min(list.length, 20)}</button>` : ""}</div>
+        <p class="foot">${{ ic: "Most important: you were sure, but wrong. Read each answer carefully.", ih: "Gaps: cards you didn't know yet.", ch: "Right, but you weren't sure. Practise them until you're confident.", cc: "Well done: cards you know." }[sel]}</p>
+        ${list.length ? `<ul class="checklist">${list.map(({ t, card, s }) => `<li><button class="item" data-act="card" data-topic="${t.id}" data-card="${card.id}" type="button">
+              <span class="unit-dot u-${t.id}" aria-hidden="true">${window.Art.icon(t.id, 22)}</span>
+              <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub">${t.title} · ${card.section}</span></span>
+              <span class="state">${agoShort(s.last)}</span>
+            </button></li>`).join("")}</ul>` : `<p class="empty">No cards here yet.</p>`}
+      </section>`;
+  }
+  function agoShort(t) {
+    if (!t) return "";
+    const d = Math.floor((Date.now() - t) / S.DAY);
+    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d + " days ago";
+  }
+
+  // Goals: level, quests, class challenge
+  function viewGoals() {
+    return `
+      <div class="eyebrow">Your goals</div>
+      <h1>Goals</h1>
+      ${playerCard()}
+      ${questCard()}
+      ${challengeCard()}`;
   }
 
   // ---------- unit page: filter by topic, formula cards only ----------
@@ -508,7 +588,7 @@
             const w = whenText(s, now);
             return `<li><button class="item" data-act="card" data-topic="${t.id}" data-card="${card.id}" type="button">
               <span class="tick ${st}" aria-hidden="true">${st === "mastered" ? "✓" : ""}</span>
-              <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub">${card.zh}${card.kind === "formula" ? ` · ${card.given ? "GIVEN" : "NOT GIVEN"}` : ""}${s ? " · last: " + RATING_LABEL[s.lastRating] : ""}</span></span>
+              <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub">${card.zh}${card.kind === "formula" ? ` · ${card.given ? "GIVEN" : "NOT GIVEN"}` : ""}${s && S.group(s) ? ` · <span class="gl g-${S.group(s)}">${GROUP[S.group(s)].short}</span>` : ""}</span></span>
               <span class="state ${w.due ? "due" : ""}">${w.text}</span>
             </button></li>`;
           }).join("")}
@@ -516,7 +596,7 @@
       </section>`;
     }).join("");
     return `
-      <button class="btn-ghost back" data-act="home" type="button">← All units</button>
+      <button class="btn-ghost back" data-act="${user.role === "student" ? "tab-learn" : "home"}" type="button">← All units</button>
       <div class="topic-top">
         <div class="eyebrow">${t.label}</div>
         <h1 class="unit-title u-${t.id}"><span class="unit-icon" aria-hidden="true">${window.Art.icon(t.id, 36)}</span>${t.title}</h1>
@@ -564,17 +644,42 @@
 
   function quickCheck(card, face) {
     const q = card.qc;
-    const picked = face.picked;
-    const done = picked != null;
+    const done = face.revealed;
     return `<div class="qc">
       <span class="eyebrow">Quick check</span>
       <p class="qc-q">${q.prompt}</p>
       <div class="qc-opts">${q.options.map((o, i) => {
-        const cls = !done ? "" : i === q.answer ? " right" : i === picked ? " wrong" : " dim";
-        return `<button class="qc-opt${cls}" data-act="qc" data-i="${i}" type="button" ${done ? "disabled" : ""}>${o}${done && i === q.answer ? ' <span aria-label="correct answer">✓</span>' : done && i === picked ? ' <span aria-label="your answer">✗</span>' : ""}</button>`;
+        const cls = !done ? (i === face.picked ? " sel" : "") : i === q.answer ? " right" : i === face.picked ? " wrong" : " dim";
+        return `<button class="qc-opt${cls}" data-act="qc" data-i="${i}" type="button" aria-pressed="${i === face.picked}" ${done ? "disabled" : ""}>${o}${done && i === q.answer ? ' <span aria-label="correct answer">✓</span>' : done && i === face.picked ? ' <span aria-label="your answer">✗</span>' : ""}</button>`;
       }).join("")}</div>
-      ${done ? `<p class="qc-fb ${picked === q.answer ? "ok" : "no"}" role="status">${picked === q.answer ? "✓ Correct!" : "✗ Not quite."} Show the answer to see why.</p>` : ""}
+      ${!done ? `<p class="foot qc-hint">${face.picked == null ? "Choose an answer, then say how sure you are." : "How sure are you? Choose below."}</p>` : ""}
     </div>`;
+  }
+
+  // Bottom bar on the question side: how sure are you?
+  function confidenceBar(face) {
+    const ready = face.picked != null;
+    return `<div class="actionbar conf" role="group" aria-label="How sure are you?">
+      <div class="conf-row">
+        <button class="cb hesitant" data-act="conf" data-sure="0" type="button" ${ready ? "" : "disabled"} aria-keyshortcuts="n"><b>Not sure</b><small>I think so</small></button>
+        <button class="cb confident" data-act="conf" data-sure="1" type="button" ${ready ? "" : "disabled"} aria-keyshortcuts="c"><b>Confident</b><small>I'm sure</small></button>
+      </div>
+      <button class="btn-ghost dunno" data-act="dunno" type="button" aria-keyshortcuts="d">I don't know: show me the answer</button>
+    </div>`;
+  }
+
+  function resultBanner(face) {
+    const g = GROUP[face.group];
+    const when = face.next ? (face.group === "ic" || face.group === "ih" ? "in 10 minutes" : face.next.interval === 1 ? "tomorrow" : `in ${face.next.interval} days`) : "";
+    return `<div class="result g-${face.group}" role="status">
+      <span class="r-dot" aria-hidden="true">${face.group.charAt(0) === "c" ? "✓" : "✗"}</span>
+      <div><b>${g.label}${face.dunno ? " (you didn't know)" : ""}</b><span>${g.tip}${face.group === "cc" ? ` Next review ${when}.` : ""}</span></div>
+      ${face.xp ? `<span class="r-xp">+${face.xp} XP</span>` : ""}
+    </div>`;
+  }
+
+  function nextBar(label) {
+    return `<div class="actionbar"><button class="btn reveal" data-act="next" type="button">${label}</button></div>`;
   }
 
   function formulaBox(card) {
@@ -597,12 +702,13 @@
         ${fig ? `<div class="fc-fig">${uniqueIds(fig)}</div>` : ""}
         ${quickCheck(card, face)}
       </article>
-      <div class="actionbar"><button class="btn reveal" data-act="reveal" type="button">Show the answer</button></div>`;
+      ${confidenceBar(face)}`;
     }
     const q = card.qc;
     const picked = face.picked;
     return `<article class="note fc back">
       ${meta}
+      ${resultBanner(face)}
       <p class="fc-q-small">${card.question}</p>
       ${card.zh ? `<p class="zh" lang="zh-HK">${card.zh}</p>` : ""}
       ${formulaBox(card)}
@@ -611,21 +717,10 @@
       <div class="model qc-back">
         <h3>Quick check</h3>
         <p>${q.prompt}</p>
-        <p><b>Answer:</b> ${q.options[q.answer]}${picked == null ? "" : picked === q.answer ? ` <span class="ok">(you got it right)</span>` : ` <span class="no">(you chose: ${q.options[picked]})</span>`}</p>
+        <p><b>Answer:</b> ${q.options[q.answer]}${picked == null ? ` <span class="no">(you didn't answer)</span>` : picked === q.answer ? ` <span class="ok">(you got it right)</span>` : ` <span class="no">(you chose: ${q.options[picked]})</span>`}</p>
         <p>${q.explanation}</p>
       </div>
     </article>`;
-  }
-
-  function rateBar(topicId, cardId) {
-    const s = stateOf(topicId, cardId);
-    const now = Date.now();
-    return `<div class="actionbar rate" role="group" aria-label="How well did you know this card?">
-      <div class="rate-btns">
-        ${BUTTONS.map((b, i) => `<button class="rb ${b.rating}" data-act="rate" data-rating="${b.rating}" type="button" aria-keyshortcuts="${i + 1}">
-          <b>${b.label}</b><small><span class="hint">${b.hint} · </span>${S.preview(s, b.rating, now)}</small></button>`).join("")}
-      </div>
-    </div>`;
   }
 
   function viewCard() {
@@ -635,7 +730,7 @@
     const i = cards.findIndex((c) => c.id === view.card);
     const card = cards[i];
     const prev = cards[i - 1], next = cards[i + 1];
-    const face = view.face || (view.face = { revealed: false, picked: null });
+    const face = view.face || (view.face = newFace());
     return `
       <div class="session-top">
         <button class="btn-ghost back" data-act="topic" data-topic="${t.id}" type="button">← ${t.title}</button>
@@ -646,8 +741,10 @@
         <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${prev ? prev.id : ""}" type="button" ${prev ? "" : "disabled"}>← Previous</button>
         <button class="btn btn-line" data-act="card" data-topic="${t.id}" data-card="${next ? next.id : ""}" type="button" ${next ? "" : "disabled"}>Next →</button>
       </div>
-      ${face.revealed ? rateBar(t.id, card.id) : ""}`;
+      ${face.revealed ? nextBar(next ? "Next card →" : "Back to " + t.title) : ""}`;
   }
+
+  const newFace = () => ({ revealed: false, picked: null, group: null, next: null, xp: 0, dunno: false });
 
   function buildSession(topicIds, filter) {
     const now = Date.now();
@@ -659,7 +756,11 @@
     }));
     due.sort((a, b) => a.at - b.at);
     const queue = [...due, ...fresh.slice(0, cfg.newCardsPerSession)];
-    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0 }, xp: 0, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
+    return newSession(queue, topicIds.length === 1 ? topicIds[0] : null);
+  }
+
+  function newSession(queue, from) {
+    return { queue, i: 0, face: newFace(), tally: { cc: 0, ch: 0, ic: 0, ih: 0 }, xp: 0, repeats: {}, from };
   }
 
   function viewSession() {
@@ -671,7 +772,7 @@
         <span class="session-count">${session.i + 1} / ${session.queue.length}</span>
       </div>
       ${flashcard(t, card, session.face)}
-      ${session.face.revealed ? rateBar(item.topic, item.card) : ""}`;
+      ${session.face.revealed ? nextBar(session.i + 1 < session.queue.length ? "Next card →" : "Finish") : ""}`;
   }
 
   function viewDone() {
@@ -680,12 +781,12 @@
       <div class="login-mark" aria-hidden="true">✓</div>
       <h1>Session complete</h1>
       <p class="cel-xp">+${session.xp} XP this session</p>
-      <p>Again ${tl.again} · Not sure ${tl.hard} · Confident ${tl.good}</p>
-      ${session.qc.total ? `<p>Quick checks: ${session.qc.right} / ${session.qc.total} correct</p>` : ""}
-      <p class="foot">Cards you found hard come back sooner. Come back tomorrow for your next review.</p>
+      <div class="groups4 small">${S.GROUPS.slice().reverse().map((g) => `<div class="g4 g-${g}"><b>${tl[g]}</b><span>${GROUP[g].label}</span></div>`).join("")}</div>
+      <p class="foot">Wrong answers come back in 10 minutes; see them all on the <button class="btn-ghost inline-btn" data-act="tab-review" type="button">Review</button> page.</p>
       ${(() => { const st = streakNow(); return `<p class="done-streak"><span class="flame${st.todayDone ? " lit" : ""}">${FLAME}</span> ${st.current}-day streak${st.todayDone ? "" : ` · ${st.goal - st.todayCount} more card${st.goal - st.todayCount === 1 ? "" : "s"} for today's goal`}</p>`; })()}
       <div class="row">
-        <button class="btn" data-act="home" type="button">Back to home</button>
+        <button class="btn" data-act="home" type="button">Back to Today</button>
+        ${session.backTo ? `<button class="btn btn-line" data-act="tab-review" type="button">Back to Review</button>` : ""}
         ${session.from ? `<button class="btn btn-line" data-act="topic" data-topic="${session.from}" type="button">Back to ${topicById(session.from).title}</button>` : ""}
       </div>
     </section>`;
@@ -724,6 +825,35 @@
     render();
   }
 
+  // ---------- bottom tab bar (students) ----------
+  const TABS = [
+    { id: "home", label: "Today", icon: `<path d="M5 21V11l7-6 7 6v10h-5v-6h-4v6z"/>` },
+    { id: "learn", label: "Learn", icon: `<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/>` },
+    { id: "review", label: "Review", icon: `<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>` },
+    { id: "goals", label: "Goals", icon: `<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6"/>` },
+    { id: "badges", label: "Badges", icon: `<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>` }
+  ];
+  const TAB_OF = { home: "home", learn: "learn", topic: "learn", review: "review", goals: "goals", badges: "badges" };
+  const SEEN_KEY = () => "dsepc-seen-badges-" + (user ? user.uid : "");
+  function seenBadges() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY())) || []); } catch (e) { return new Set(); } }
+  function markBadgesSeen() { try { localStorage.setItem(SEEN_KEY(), JSON.stringify(badgesNow().filter((b) => b.earned).map((b) => b.id))); } catch (e) {} }
+
+  function renderTabs() {
+    const bar = $("tabbar");
+    const tab = TAB_OF[view.name];
+    const show = !!(user && user.role === "student" && tab);
+    bar.hidden = !show;
+    document.body.classList.toggle("has-tabs", show);
+    if (!show) return;
+    if (view.name === "badges") markBadgesSeen();
+    const seen = seenBadges();
+    const newBadges = badgesNow().filter((b) => b.earned && !seen.has(b.id)).length;
+    const misc = groupedCards().ic.length;
+    const badge = { review: misc ? `<span class="tab-count" aria-label="${misc} misconceptions">${misc}</span>` : "", badges: newBadges ? `<span class="tab-dot" aria-label="new badges"></span>` : "", goals: "" };
+    bar.innerHTML = `<div class="tabbar-in">${TABS.map((t) => `<button class="tab-btn${t.id === tab ? " on" : ""}" data-act="tab-${t.id}" type="button" aria-current="${t.id === tab ? "page" : "false"}">
+        <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>${badge[t.id] || ""}</span><span>${t.label}</span></button>`).join("")}</div>`;
+  }
+
   function render() {
     $("topbar").hidden = !user;
     $("teacher-nav").hidden = !(user && user.role === "teacher");
@@ -751,13 +881,17 @@
         <p class="foot">Signed in with the wrong account? Use Sign out at the top.</p></section>` :
       v === "dash" ? window.Dashboard.html(dash) :
       v === "home" ? viewHome() :
+      v === "learn" ? viewLearn() :
+      v === "review" ? viewReview() :
+      v === "goals" ? viewGoals() :
       v === "topic" ? viewTopic() :
       v === "card" ? viewCard() :
       v === "session" ? viewSession() :
       v === "done" ? viewDone() :
       v === "badges" ? viewBadges() :
       v === "boss" ? viewBoss() : "";
-    if (v === "home") window.Art.placeMarkers($app);
+    if (v === "home" || v === "learn") window.Art.placeMarkers($app);
+    renderTabs();
   }
 
   async function handleDash(act, el) {
@@ -826,38 +960,52 @@
   }
 
   let busy = false;
-  // true / false once the quick check was answered, null if it was skipped
-  const qcResult = (card, face) => (face && face.picked != null ? face.picked === card.qc.answer : null);
+  const currentFace = () => (view.name === "session" ? session.face : view.name === "card" ? view.face : null);
+  function currentItem() {
+    if (view.name === "session") { const it = session.queue[session.i]; return { topic: it.topic, card: topicById(it.topic).cards.find((c) => c.id === it.card) }; }
+    return { topic: view.topic, card: topicById(view.topic).cards.find((c) => c.id === view.card) };
+  }
 
-  async function rateFrom(el) {
-    const rating = el.dataset.rating;
-    el.classList.add("picked");
+  // The student has said how sure they are (or "I don't know"): mark, save and show the answer side.
+  async function answer(sure, dunno) {
+    const face = currentFace();
+    if (!face || face.revealed) return;
+    const { topic, card } = currentItem();
+    if (dunno) face.picked = null;
+    const correct = !dunno && face.picked === card.qc.answer;
+    const group = dunno ? "ih" : S.groupOf(correct, sure);
+    face.dunno = !!dunno;
+    face.group = group;
+    face.revealed = true;
+    render();
+    window.scrollTo(0, 0);
+    const next = await rate(topic, card.id, S.GROUP_RATING[group], correct, group);
+    face.next = next;
+    face.xp = next.xp;
+    if (view.name === "session") {
+      session.xp += next.xp;
+      session.tally[group]++;
+    }
+    render();
+  }
+
+  function nextCard() {
     if (view.name === "card") {
       const t = topicById(view.topic);
-      const card = t.cards.find((c) => c.id === view.card);
-      const next = await rate(view.topic, view.card, rating, qcResult(card, view.face));
-      toast(`+${next.xp} XP · ` + (rating === "again" ? "you'll see this again soon." : `next review in ${next.interval === 1 ? "1 day" : next.interval + " days"}.`));
       const list = filteredCards(t, view.filter);
       const i = list.findIndex((c) => c.id === view.card);
       return go(list[i + 1] ? { name: "card", topic: t.id, card: list[i + 1].id, filter: view.filter } : { name: "topic", topic: t.id, filter: view.filter });
     }
     if (view.name === "session") {
       const item = session.queue[session.i];
-      const card = topicById(item.topic).cards.find((c) => c.id === item.card);
-      const qcRight = qcResult(card, session.face);
-      const done = await rate(item.topic, item.card, rating, qcRight);
-      session.xp += done.xp;
-      toast(`+${done.xp} XP`);
-      session.tally[rating]++;
-      if (qcRight != null) { session.qc.total++; if (qcRight) session.qc.right++; }
       const key = item.topic + "/" + item.card;
-      if (rating === "again" && (session.repeats[key] || 0) < 2) {
-        // show it again a few cards later in this session
+      if ((session.face.group === "ic" || session.face.group === "ih") && (session.repeats[key] || 0) < 2) {
+        // a wrong answer comes back a few cards later in this session
         session.repeats[key] = (session.repeats[key] || 0) + 1;
         session.queue.splice(Math.min(session.i + 4, session.queue.length), 0, { topic: item.topic, card: item.card });
       }
       session.i++;
-      session.face = { revealed: false, picked: null };
+      session.face = newFace();
       return go(session.i < session.queue.length ? { name: "session" } : { name: "done" });
     }
   }
@@ -874,7 +1022,19 @@
       return;
     }
     if (act === "profile") return go({ name: "profile" });
-    if (act === "badges") return go({ name: "badges" });
+    if (act === "badges" || act === "tab-badges") return go({ name: "badges" });
+    if (act === "tab-home") return handle("home", el);
+    if (act === "tab-learn") return go({ name: "learn" });
+    if (act === "tab-review") return go({ name: "review", group: null });
+    if (act === "tab-goals") return go({ name: "goals" });
+    if (act === "review-group") return view.name === "review" ? (view.group = el.dataset.group, render()) : go({ name: "review", group: el.dataset.group });
+    if (act === "practise-group") {
+      const list = groupedCards()[el.dataset.group].slice(0, 20);
+      if (!list.length) return;
+      session = newSession(list.map(({ t, card }) => ({ topic: t.id, card: card.id })), null);
+      session.backTo = { name: "review", group: el.dataset.group };
+      return go({ name: "session" });
+    }
     if (act === "boss-start") {
       const t = topicById(el.dataset.topic);
       if (!G.bossStatus(t, progress).unlocked) return;
@@ -897,21 +1057,19 @@
       return go({ name: "session" });
     }
     if (act === "qc") {
-      const face = view.name === "session" ? session.face : view.face;
-      if (face.picked == null) face.picked = Number(el.dataset.i);
+      const face = currentFace();
+      if (face && !face.revealed) face.picked = Number(el.dataset.i);   // can change their mind until they commit
       return render();
     }
-    if (act === "reveal") {
-      (view.name === "session" ? session.face : view.face).revealed = true;
-      return go(view);
-    }
-    if (act === "end-session") return go(session.from ? { name: "topic", topic: session.from } : { name: "home" });
-    if (act === "rate") {
+    if (act === "conf" || act === "dunno") {
       if (busy) return;
       busy = true;
-      try { await rateFrom(el); } finally { busy = false; }
+      try { await answer(el && el.dataset.sure === "1", act === "dunno"); } finally { busy = false; }
       return;
     }
+    if (act === "next") return nextCard();
+    if (act === "end-session") return go(session.backTo || (session.from ? { name: "topic", topic: session.from } : { name: "home" }));
+
     if (act === "ask-reset") {
       $("reset-area").innerHTML = `<div class="confirm"><p>Clear every rating for ${topicById(view.topic).title}? All cards go back to New. This cannot be undone.</p>
         <div class="row"><button class="btn btn-danger" data-act="do-reset" type="button">Clear my progress</button>
@@ -932,17 +1090,17 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea")) return;
-    const face = view.name === "session" ? session.face : view.name === "card" ? view.face : null;
+    const face = currentFace();
     if (!face) return;
-    if (!face.revealed && (e.key === " " || e.key === "Enter") && !e.target.closest("button")) {
-      e.preventDefault();
-      return handle("reveal");
+    const k = e.key.toLowerCase();
+    if (face.revealed) {
+      if ((k === "enter" || k === " ") && !e.target.closest("button")) { e.preventDefault(); nextCard(); }
+      return;
     }
-    const idx = ["1", "2", "3"].indexOf(e.key);
-    if (idx >= 0 && face.revealed) {
-      const btn = document.querySelector(`.rb.${BUTTONS[idx].rating}`);
-      if (btn) handle("rate", btn);
-    }
+    const idx = ["1", "2", "3", "4"].indexOf(k);
+    if (idx >= 0 && document.querySelectorAll(".qc-opt")[idx]) { face.picked = idx; return render(); }
+    if ((k === "c" || k === "n") && face.picked != null) return handle("conf", { dataset: { sure: k === "c" ? "1" : "0" } });
+    if (k === "d") return handle("dunno", {});
   });
 
   // keep the teacher's "This week" panel open or closed across re-renders

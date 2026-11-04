@@ -23,4 +23,11 @@ const g = S.schedule(base, "good", t0 + 7 * S.DAY).interval;
 const e = S.schedule(base, "easy", t0 + 7 * S.DAY).interval;
 assert.ok(h < g && g < e, `${h} ${g} ${e}`);
 assert.equal(S.status(null), "new");
+// four groups
+assert.equal(S.groupOf(true, true), "cc"); assert.equal(S.groupOf(true, false), "ch");
+assert.equal(S.groupOf(false, true), "ic"); assert.equal(S.groupOf(false, false), "ih");
+assert.equal(S.GROUP_RATING.ic, "again"); assert.equal(S.GROUP_RATING.cc, "good");
+let gs = S.schedule(null, "good", t0); gs.group = "cc"; assert.equal(S.group(gs), "cc");
+let old = S.schedule(null, "good", t0); old.qc = { right: 0, wrong: 1, last: false }; assert.equal(S.group(old), "ic");   // older data: best guess
+assert.equal(S.group(null), null);
 console.log("srs tests passed", { hard: h, good: g, easy: e });

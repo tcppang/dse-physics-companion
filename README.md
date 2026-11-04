@@ -127,19 +127,32 @@ Students see them on the **Badges** page (tap the flame, or the Badges panel on 
 
 **How it's stored:** badges and streaks are worked out from data the app already saves: card progress, plus a count of cards reviewed per day (`activity` on each student's user record). Nothing else is stored.
 
-## How the ratings work
+## How answering works: the four groups
 
-After seeing the answer, students tap one of three buttons:
+On every card the student:
+1. picks an answer in the quick check (they can change it), then
+2. says how sure they are **before** seeing if it's right: **Confident** or **Not sure**. **I don't know** is also allowed.
 
-| Button | Meaning | Next review (first time) |
+The app marks it and puts the card in one of four groups, which also sets the next review:
+
+| Group | Meaning | Next review |
 |---|---|---|
-| **Again** | I didn't know it | 10 minutes (and again later in the same session) |
-| **Not sure** | I half knew it | 1 day |
-| **Confident** | I knew it | 2 days, then about 5 days, then 2 weeks… |
+| Correct and confident | knows it | 2 days, then about 5 days, then 2 weeks… |
+| Correct with hesitation | shaky or a lucky guess | tomorrow |
+| Incorrect but confident | **misconception**, fix first | 10 minutes (and again later in the session) |
+| Incorrect and hesitant (or "I don't know") | knowledge gap | 10 minutes (and again later in the session) |
 
-A card counts as **Mastered** when the latest rating is Confident and the student was Confident on **two different days**. On the dashboard, "Learning" means the card was last rated Again or Not sure. (Ratings saved earlier as "Easy" count as Confident.)
+- **Mastered:** a card counts as Mastered when it is answered correctly and confidently on two different days.
+- **Review tab:** shows the four groups as a 2×2 grid, the cards in each group, and a "Practise these" button. Misconceptions are listed first and counted on the Review tab and the Today page.
+- **For teachers:**
+  - **Hardest cards** shows each card's latest results in the four colours, with Wrong %, Misconceptions and Correct-but-unsure counts.
+  - Each **card page** lists the students in each group.
+  - The **Students** table has a Misconceptions column.
+  - Each **student page** shows their counts.
+  - The **CSV** includes the four counts and each card's latest group.
+- **Older data:** cards answered before this change get a best-guess group from their old rating and quick-check result.
 
-On iPad and phone: the "Show the answer" button and the rating buttons sit in a bar at the bottom of the screen; in "Go through cards" mode students can swipe left/right for the next/previous card. On an iPad held sideways, the question and diagram sit side by side.
+**Menu (students):** a tab bar at the bottom: **Today** (what to do now), **Learn** (road map and units), **Review** (the four groups), **Goals** (level, quests, class challenge) and **Badges**. It hides while a card, session or boss battle is open.
 
 ## Try it on your computer (preview mode)
 

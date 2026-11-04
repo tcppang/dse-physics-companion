@@ -43,9 +43,14 @@
           const tries = 1 + Math.floor(rnd() * 3);
           for (let k = 0; k < tries && t < now; k++) {
             const p = ability - difficulty(card.id) + rnd() * 0.3 - 0.15;
-            const r = p > 0.45 ? "good" : p > 0.3 ? "hard" : "again";
-            const right = p + rnd() * 0.2 > 0.4;
+            // right or wrong, and how sure: some students are confidently wrong (misconceptions)
+            const right = p + rnd() * 0.5 - 0.15 > 0.45;
+            const sure = right ? rnd() < 0.7 : rnd() < 0.35;
+            const g = S.groupOf(right, sure);
+            const r = S.GROUP_RATING[g];
             s = S.schedule(s, r, t);
+            s.group = g;
+            s.history[s.history.length - 1].g = g;
             const q = s.qc || { right: 0, wrong: 0 };
             s.qc = { right: q.right + (right ? 1 : 0), wrong: q.wrong + (right ? 0 : 1), last: right };
             last = Math.max(last, t);
