@@ -99,11 +99,19 @@
   const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now());
   const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
 
-  function medal(b, size = 64) {
-    const fs = b.glyph.length <= 2 ? 22 : b.glyph.length === 3 ? 16 : 13;
-    return `<svg class="medal c-${b.cat}${b.earned ? "" : " locked"}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
-      <circle cx="32" cy="32" r="29" class="m-ring"/><circle cx="32" cy="32" r="22" class="m-face"/>
-      <text x="32" y="${32 + fs * 0.36}" text-anchor="middle" class="m-glyph" style="font-size:${fs}px">${esc(b.glyph)}</text></svg>`;
+  const medal = (b, size = 64) => window.Art.medal(b, size);
+
+  // Home-page journey map: Start → the units → the Level 4 flag (goal: 80% of all cards mastered).
+  function journeyMap(all) {
+    const stops = all.map(({ t, c }) => ({ id: t.id, title: t.title, pct: c.total ? c.mastered / c.total : 0, cleared: c.mastered >= Math.ceil(0.8 * c.total) }));
+    const mastered = all.reduce((a, x) => a + x.c.mastered, 0), total = all.reduce((a, x) => a + x.c.total, 0);
+    const overall = total ? Math.min(1, mastered / (0.8 * total)) : 0;
+    const cleared = stops.filter((x) => x.cleared).length;
+    return `<section class="journey-card" aria-labelledby="journey-h">
+      <div class="bs-head"><h2 id="journey-h">Your road to Level 4</h2><span class="pct">${Math.round(overall * 100)}%</span></div>
+      <p class="foot">Master 80% of a unit to clear its stop (${cleared} of ${stops.length} cleared). Reach the flag by mastering 80% of all cards. Tap a stop to study it.</p>
+      <div class="journey-wrap">${window.Art.journey(stops, overall, "wide")}${window.Art.journey(stops, overall, "tall")}</div>
+    </section>`;
   }
 
   // Pop-up for a reached daily goal or a new badge; queued so several show one after another.
@@ -247,14 +255,18 @@
         </div>
       </section>
       ${user.role === "student" ? badgeStrip() : ""}
+      ${journeyMap(all)}
       <section class="topic-list" aria-labelledby="topics-h">
         <h2 id="topics-h">Units</h2>
         ${all.map(({ t, c }) => `
-          <button class="topic" data-act="topic" data-topic="${t.id}" type="button">
-            <div class="topic-head"><h3>${t.title}</h3><span class="pct">${c.mastered}/${c.total} mastered</span></div>
-            <p>${t.blurb}</p>
-            ${bar(c)}
-            ${legend(c)}
+          <button class="topic u-${t.id}" data-act="topic" data-topic="${t.id}" type="button">
+            <span class="unit-icon" aria-hidden="true">${window.Art.icon(t.id, 40)}</span>
+            <span class="topic-body">
+              <span class="topic-head"><h3>${t.title}</h3><span class="pct">${c.mastered}/${c.total} mastered</span></span>
+              <p>${t.blurb}</p>
+              ${bar(c)}
+              ${legend(c)}
+            </span>
           </button>`).join("")}
         ${COMING_SOON.length ? `<div class="soon" aria-label="Coming soon">${COMING_SOON.map((n) => `<span>${n} · soon</span>`).join("")}</div>` : ""}
       </section>`;
@@ -296,7 +308,7 @@
       <button class="btn-ghost back" data-act="home" type="button">← All units</button>
       <div class="topic-top">
         <div class="eyebrow">${t.label}</div>
-        <h1>${t.title}</h1>
+        <h1 class="unit-title u-${t.id}"><span class="unit-icon" aria-hidden="true">${window.Art.icon(t.id, 36)}</span>${t.title}</h1>
         <div class="fchips" role="group" aria-label="Filter by topic">
           ${chip("all", "All topics", f.topic === "all")}
           ${t.sections.map((sec, i) => chip(i, sec, String(f.topic) === String(i))).join("")}
@@ -526,6 +538,7 @@
       v === "session" ? viewSession() :
       v === "done" ? viewDone() :
       v === "badges" ? viewBadges() : "";
+    if (v === "home") window.Art.placeMarkers($app);
   }
 
   async function handleDash(act, el) {
@@ -779,7 +792,10 @@
     if (again) { again.focus(); if (pos != null && again.setSelectionRange) try { again.setSelectionRange(pos, pos); } catch (err) {} }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.matches("tr.click")) e.target.click();
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.click, svg [role=button][data-act]")) {
+      e.preventDefault();
+      handle(e.target.dataset.act, e.target);
+    }
   });
 
   function esc(s) {

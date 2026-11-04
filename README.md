@@ -77,6 +77,16 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 | Effort | 50, 250, 1000 reviews |
 | Special | Explorer (tried every unit), Comeback (back after 7+ days away) |
 
+**Artwork.**
+- Each unit has its own icon and colour: a thermometer for Heat and Gases, a rocket for Mechanics, waves for Wave Motion, a horseshoe magnet for Electricity and Magnetism, and an atom for Radioactivity.
+- Badges use the same icons, plus a flame (streaks), a trophy (cards mastered), a formula pad, a target (quick checks), a dumbbell (effort), a compass (Explorer) and a return arrow (Comeback).
+- The icons are drawn in `public/js/art.js` and follow light/dark mode.
+
+**Road to Level 4.** The home page shows a journey map: Start → the five units → a Level 4 flag.
+- Each stop fills a ring with that unit's mastery and gets a tick at 80%.
+- The "You" marker moves along the road. The flag is reached when 80% of all cards are mastered.
+- Tapping a stop opens that unit. On phones the road runs top to bottom.
+
 Students see them on the **Badges** page (tap the flame, or the Badges panel on the home page), with a progress bar for each badge they haven't earned yet. A pop-up shows each new badge.
 
 **For teachers:**
@@ -189,6 +199,7 @@ firebase.json                      hosting settings
 test-srs.js, test-streak.js, test-badges.js   tests: node test-srs.js (etc.)
 public/js/streak.js                daily streak and streak savers
 public/js/badges.js                the 29 badges
+public/js/art.js                   unit icons, badge artwork, journey map
 ```
 
 ## Next steps (planned)

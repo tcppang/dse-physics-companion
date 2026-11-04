@@ -502,3 +502,55 @@ button { -webkit-user-select: none; user-select: none; }
   .wd i { width: 26px; height: 26px; }
   .badge-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Unit colours and icons ---------- */
+.u-heat { --u: var(--hot); } .u-mech { --u: var(--accent); } .u-wave { --u: var(--cold); } .u-em { --u: var(--hard); } .u-nuc { --u: var(--purple); }
+.topic { grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 16px; }
+.topic-body { display: grid; gap: 12px; min-width: 0; }
+.topic-head h3 { margin: 0; }
+.unit-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; color: var(--u); background: color-mix(in srgb, var(--u) 14%, var(--surface)); flex: none; }
+.unit-title { display: flex; align-items: center; gap: 14px; }
+.unit-title .unit-icon { width: 52px; height: 52px; border-radius: 14px; }
+@media (max-width: 520px) { .unit-icon { width: 48px; height: 48px; border-radius: 12px; } .unit-icon svg { width: 32px; height: 32px; } .topic { column-gap: 12px; } }
+
+/* ---------- Medal artwork ---------- */
+.medal .m-pic { color: var(--c); }
+.medal.u-heat, .medal.u-mech, .medal.u-wave, .medal.u-em, .medal.u-nuc { --c: var(--u); }
+.medal .m-tag { fill: var(--c); }
+.medal .m-tagtext { fill: var(--on-accent); font: 800 10px/1 var(--f-display); letter-spacing: 0.02em; }
+.medal.locked .m-pic { color: var(--muted); opacity: 0.45; }
+.medal.locked .m-tag { fill: var(--line); }
+.medal.locked .m-tagtext { fill: var(--muted); }
+
+/* ---------- Journey map ---------- */
+.journey-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 8px; }
+.journey-card .foot { margin: 0; }
+.journey-wrap { display: grid; }
+.journey { width: 100%; height: auto; display: block; }
+.journey.tall { display: none; max-width: 420px; margin: 0 auto; }
+@media (max-width: 560px) { .journey.wide { display: none; } .journey.tall { display: block; } }
+.j-road { fill: none; stroke: var(--surface-2); stroke-width: 14; stroke-linecap: round; }
+.j-done { fill: none; stroke: var(--good); stroke-width: 6; stroke-linecap: round; }
+.j-guide { fill: none; stroke: none; }
+.j-start { fill: var(--surface); stroke: var(--muted); stroke-width: 3; }
+.j-stop { cursor: pointer; color: var(--u); }
+.j-stop:focus-visible { outline: none; }
+.j-stop:focus-visible .j-bg { stroke: var(--accent); stroke-width: 4; }
+.j-bg { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.j-track { fill: none; stroke: var(--surface-2); stroke-width: 6; }
+.j-fill { fill: none; stroke: var(--u); stroke-width: 6; stroke-linecap: round; }
+.j-pic { color: var(--u); }
+.j-check { fill: var(--good); }
+.j-tick { fill: none; stroke: var(--on-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.j-name { fill: var(--ink); font: 700 14px var(--f-body); }
+.j-pct { fill: var(--muted); font: 500 12px var(--f-mono); }
+.j-small { fill: var(--muted); font: 500 12px var(--f-body); }
+.j-flag { color: var(--muted); }
+.j-flag.reached { color: var(--good); }
+.j-you-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 3; }
+.j-you-text { fill: var(--surface); font: 800 9px var(--f-display); }
+@media (prefers-reduced-motion: no-preference) {
+  .j-done { transition: stroke-dasharray 0.8s ease; }
+  .j-you { transition: transform 0.8s ease; }
+}
+@media (hover: hover) { .j-stop:hover .j-bg { stroke: var(--u); stroke-width: 3; } }
