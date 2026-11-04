@@ -12,7 +12,10 @@ def source(path):
     text = (root / path).read_text()
     if path.endswith("config.js"):
         # The shareable preview always runs in demo mode and carries no real accounts.
-        text += '\nwindow.APP_CONFIG.firebase = null;\nwindow.APP_CONFIG.teacherEmails = ["teacher@" + window.APP_CONFIG.allowedDomain];\n'
+        text = re.sub(r"teacherEmails:\s*\[[^\]]*\]", 'teacherEmails: ["teacher@" + "plklsp.edu.hk"]', text)
+        text = re.sub(r"extraAllowedEmails:\s*\[[^\]]*\]", "extraAllowedEmails: []", text)
+        text = re.sub(r"firebase:\s*\{.*?\n  \},", "firebase: null,", text, count=1, flags=re.S)
+        text += '\nwindow.APP_CONFIG.firebase = null;\n'
     return text
 
 js = "\n".join(f"<script>\n{source(s)}\n</script>" for s in scripts)
