@@ -102,15 +102,23 @@
   }
 
   // ---------- data ----------
-  async function loadProgress() {
+  async function loadProgress(stale = () => false) {
+    const got = {};
     await Promise.all(TOPICS.map(async (t) => {
-      try { progress[t.id] = await Store.loadTopic(t.id); }
-      catch (e) { progress[t.id] = progress[t.id] || {}; toast("Could not load your progress. Check your connection."); }
+      try { got[t.id] = await Store.loadTopic(t.id); }
+      catch (e) { got[t.id] = progress[t.id] || {}; toast("Could not load your progress. Check your connection."); }
     }));
-    try { activity = await Store.loadActivity(); } catch (e) { activity = activity || {}; }
-    try { game = await Store.loadGame(); } catch (e) { /* keep what we have */ }
-    try { amendments = user.role === "student" ? await Store.loadAmendments() : {}; } catch (e) { amendments = {}; }
+    let act = {}, gm = null, am = {};
+    try { act = await Store.loadActivity(); } catch (e) { act = activity || {}; }
+    try { gm = await Store.loadGame(); } catch (e) { /* keep what we have */ }
+    try { am = user && user.role === "student" ? await Store.loadAmendments() : {}; } catch (e) { am = {}; }
+    if (stale()) return;
+    Object.assign(progress, got);
+    activity = act;
+    if (gm) game = gm;
+    amendments = am;
   }
+
 
   // ---------- streak and badges ----------
   const streakNow = () => window.Streak.compute(activity, cfg.dailyGoal, Date.now());
@@ -913,16 +921,21 @@
     </section>`;
   }
 
-  async function loadDash() {
+  async function loadDash(stale = () => false) {
     dash.loading = true; dash.error = "";
     render();
     try {
-      dash.data = window.Dashboard.prepare(await Store.loadClassData());
+      const data = window.Dashboard.prepare(await Store.loadClassData());
       const wk = G.weekKey(Date.now());
-      const groups = [...new Set(dash.data.students.map((x) => x.class).filter((g) => g && g !== "Not on list"))];
-      [dash.week, dash.challenge, dash.amend] = await Promise.all([Store.loadWeek(wk), Store.loadChallenge(wk, groups), Store.loadAllAmendments().catch(() => [])]);
+      const groups = [...new Set(data.students.map((x) => x.class).filter((g) => g && g !== "Not on list"))];
+      const [w, ch, am] = await Promise.all([Store.loadWeek(wk), Store.loadChallenge(wk, groups), Store.loadAllAmendments().catch(() => [])]);
+      if (stale()) return;                      // signed out (or someone else signed in) meanwhile
+      Object.assign(dash, { data, week: w, challenge: ch, amend: am });
     }
-    catch (e) { dash.error = "Could not load class data (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules, then try again."; }
+    catch (e) {
+      if (stale()) return;
+      dash.error = "Could not load class data (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules, then try again.";
+    }
     dash.loading = false;
     render();
   }
@@ -1284,7 +1297,12 @@
     catch (err) { loginError = "Sign-in failed (" + (err.code || err.message) + "). Please try again."; go({ name: "login" }); }
   });
 
+  // Each sign-in (or sign-out) gets a number. A slow step from an earlier account (e.g. on a shared iPad,
+  // one student signs out and the next signs in at once) checks the number and stops if it is out of date.
+  let signInSeq = 0;
   Store.onUser(async (u, err) => {
+    const my = ++signInSeq;
+    const stale = () => my !== signInSeq;
     user = u;
     if (!u) {
       // forget the previous person's data (shared iPads)
@@ -1300,10 +1318,11 @@
     go({ name: "loading" });
     if (u.role === "teacher") {
       go({ name: "dash" });
-      return loadDash();
+      return loadDash(stale);
     }
     let roster = { entry: null, rosterExists: false };
     try { roster = await Store.getRosterEntry(); } catch (e) { /* offline: fall back to the saved profile */ }
+    if (stale()) return;
     if (roster.entry) {
       const r = roster.entry;
       profile = { class: r.group || r.class, homeroom: r.class || "", classNo: r.classNo || 0, fromRoster: true };
@@ -1312,14 +1331,18 @@
       return go({ name: "not-listed" });
     } else {
       try { profile = await Store.getProfile(); } catch (e) { profile = null; }
+      if (stale()) return;
     }
-    await loadProgress();
+    await loadProgress(stale);
+    if (stale()) return;
     try {
       const fl = await Store.firstLogin();
+      if (stale()) return;
       firstLoginAt = fl.at;
       welcomePending = fl.first;
     } catch (e) { firstLoginAt = Date.now(); }
     if (profile) await loadWeekAndChallenge();
+    if (stale()) return;
     go(profile ? { name: "home" } : { name: "profile" });
     if (profile) showWelcome();
   });

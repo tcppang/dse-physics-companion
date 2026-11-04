@@ -399,7 +399,10 @@
   // Reads every sheet, finds the header row (the one with an Email column), merges duplicates by email.
   async function parseFile(file, domain) {
     const X = await loadXLSX();
-    const wb = X.read(await file.arrayBuffer(), { type: "array" });
+    // CSV: read as UTF-8 text so Chinese names survive (Excel files carry their own encoding)
+    const wb = /\.csv$/i.test(file.name)
+      ? X.read((await file.text()).replace(/^\uFEFF/, ""), { type: "string" })
+      : X.read(await file.arrayBuffer(), { type: "array" });
     const byEmail = new Map();
     const problems = [];
     let sheetsUsed = 0;

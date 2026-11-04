@@ -65,86 +65,6 @@
       },
       async getProfile() { return profile; },
       // Preview never blocks the preview student, so report no list.
-      async firstLogin() {
-        const { db, f } = await load();
-        const snap = await f.getDoc(f.doc(db, "users", user.uid));
-        const at = snap.exists() ? toMs(snap.data().firstLogin) : 0;
-        if (at) return { at, first: false };
-        await f.setDoc(f.doc(db, "users", user.uid), { firstLogin: f.serverTimestamp() }, { merge: true });
-        return { at: Date.now(), first: true };
-      },
-      async loadGame() {
-        const { db, f } = await load();
-        const d = (await f.getDoc(f.doc(db, "users", user.uid))).data() || {};
-        const boss = {};
-        Object.entries(d.boss || {}).forEach(([u, b]) => { boss[u] = { ...b, wonAt: toMs(b.wonAt) }; });
-        return { xpTotal: d.xpTotal || 0, xpDays: d.xpDays || {}, boss };
-      },
-      // XP for this student, and the same XP added to their group's class-challenge total.
-      async addXP(amount, { day, week, group, reviews = 0 }) {
-        const { db, f } = await load();
-        const jobs = [f.setDoc(f.doc(db, "users", user.uid), { xpTotal: f.increment(amount), xpDays: { [day]: f.increment(amount) } }, { merge: true })];
-        if (group) jobs.push(f.setDoc(f.doc(db, "challenge", week + "_" + group), { week, group, xp: f.increment(amount), reviews: f.increment(reviews) }, { merge: true }));
-        await Promise.all(jobs);
-      },
-      async saveBoss(unit, result) {
-        const { db, f } = await load();
-        const cur = ((await f.getDoc(f.doc(db, "users", user.uid))).data() || {}).boss || {};
-        const b = cur[unit] || {};
-        await f.setDoc(f.doc(db, "users", user.uid), { boss: { [unit]: {
-          best: Math.max(b.best || 0, result.score), tries: f.increment(1), last: f.serverTimestamp(),
-          ...(result.won && !b.wonAt ? { wonAt: f.serverTimestamp() } : {})
-        } } }, { merge: true });
-      },
-      async loadAmendments() {
-        const { db, f } = await load();
-        const snap = await f.getDocs(f.query(f.collection(db, "amendments"), f.where("uid", "==", user.uid)));
-        const out = {};
-        snap.forEach((d) => { const a = d.data(); out[a.cardId] = { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
-        return out;
-      },
-      async saveAmendment(cardId, a) {
-        const { db, f } = await load();
-        const data = { uid: user.uid, cardId, topic: a.topic, group: a.group, text: a.text, retryOk: !!a.retryOk, status: "pending", at: f.serverTimestamp() };
-        await f.setDoc(f.doc(db, "amendments", user.uid + "_" + cardId), data);
-        return { ...data, at: Date.now(), note: "", reviewedAt: 0 };
-      },
-      async loadAllAmendments() {
-        const { db, f } = await load();
-        const snap = await f.getDocs(f.collection(db, "amendments"));
-        return snap.docs.map((d) => { const a = d.data(); return { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
-      },
-      async reviewAmendment(uid, cardId, status, note) {
-        const { db, f } = await load();
-        await f.updateDoc(f.doc(db, "amendments", uid + "_" + cardId), { status, note: note || "", reviewedAt: f.serverTimestamp() });
-      },
-      async loadWeek(week) {
-        const { db, f } = await load();
-        const snap = await f.getDoc(f.doc(db, "settings", "week"));
-        const w = snap.exists() ? snap.data() : null;
-        return w && w.week === week ? { week, focus: w.focus || {}, goal: w.goal || {} } : { week, focus: {}, goal: {} };
-      },
-      async saveWeek(w) {
-        const { db, f } = await load();
-        await f.setDoc(f.doc(db, "settings", "week"), { week: w.week, focus: w.focus, goal: w.goal, updated: f.serverTimestamp() });
-      },
-      async loadChallenge(week) {
-        const { db, f } = await load();
-        const snap = await f.getDocs(f.query(f.collection(db, "challenge"), f.where("week", "==", week)));
-        const out = {};
-        snap.forEach((d) => { const x = d.data(); out[x.group] = x; });
-        return out;
-      },
-      async loadActivity() {
-        const { db, f } = await load();
-        const snap = await f.getDoc(f.doc(db, "users", user.uid));
-        return (snap.exists() && snap.data().activity) || {};
-      },
-      // One more card rated today. increment() adds up correctly even after working offline.
-      async bumpActivity(day) {
-        const { db, f } = await load();
-        await f.setDoc(f.doc(db, "users", user.uid), { activity: { [day]: f.increment(1) } }, { merge: true });
-      },
       async getRosterEntry() { return { entry: null, rosterExists: false }; },
       async loadRoster() { return roster; },
       async loadActivity() { return { ...activity }; },
@@ -261,6 +181,12 @@
         db = fsMod.getFirestore(app);
       }
       fb = { auth, db, a: authMod, f: fsMod };
+      // Tests only: point the app at local Firebase emulators (never set on the real site).
+      if (cfg.useEmulators) {
+        authMod.connectAuthEmulator(auth, cfg.useEmulators.auth, { disableWarnings: true });
+        fsMod.connectFirestoreEmulator(db, cfg.useEmulators.firestoreHost, cfg.useEmulators.firestorePort);
+        window.__fbTest = fb;
+      }
       return fb;
     }
 
@@ -309,6 +235,86 @@
       async saveProfile(p) {
         const { db, f } = await load();
         await f.setDoc(f.doc(db, "users", user.uid), p, { merge: true });
+      },
+      async firstLogin() {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "users", user.uid));
+        const at = snap.exists() ? toMs(snap.data().firstLogin) : 0;
+        if (at) return { at, first: false };
+        await f.setDoc(f.doc(db, "users", user.uid), { firstLogin: f.serverTimestamp() }, { merge: true });
+        return { at: Date.now(), first: true };
+      },
+      async loadGame() {
+        const { db, f } = await load();
+        const d = (await f.getDoc(f.doc(db, "users", user.uid))).data() || {};
+        const boss = {};
+        Object.entries(d.boss || {}).forEach(([u, b]) => { boss[u] = { ...b, wonAt: toMs(b.wonAt) }; });
+        return { xpTotal: d.xpTotal || 0, xpDays: d.xpDays || {}, boss };
+      },
+      // XP for this student, and the same XP added to their group's class-challenge total.
+      async addXP(amount, { day, week, group, reviews = 0 }) {
+        const { db, f } = await load();
+        const jobs = [f.setDoc(f.doc(db, "users", user.uid), { xpTotal: f.increment(amount), xpDays: { [day]: f.increment(amount) } }, { merge: true })];
+        if (group) jobs.push(f.setDoc(f.doc(db, "challenge", week + "_" + group), { week, group, xp: f.increment(amount), reviews: f.increment(reviews) }, { merge: true }));
+        await Promise.all(jobs);
+      },
+      async saveBoss(unit, result) {
+        const { db, f } = await load();
+        const cur = ((await f.getDoc(f.doc(db, "users", user.uid))).data() || {}).boss || {};
+        const b = cur[unit] || {};
+        await f.setDoc(f.doc(db, "users", user.uid), { boss: { [unit]: {
+          best: Math.max(b.best || 0, result.score), tries: f.increment(1), last: f.serverTimestamp(),
+          ...(result.won && !b.wonAt ? { wonAt: f.serverTimestamp() } : {})
+        } } }, { merge: true });
+      },
+      async loadAmendments() {
+        const { db, f } = await load();
+        const snap = await f.getDocs(f.query(f.collection(db, "amendments"), f.where("uid", "==", user.uid)));
+        const out = {};
+        snap.forEach((d) => { const a = d.data(); out[a.cardId] = { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
+        return out;
+      },
+      async saveAmendment(cardId, a) {
+        const { db, f } = await load();
+        const data = { uid: user.uid, cardId, topic: a.topic, group: a.group, text: a.text, retryOk: !!a.retryOk, status: "pending", at: f.serverTimestamp() };
+        await f.setDoc(f.doc(db, "amendments", user.uid + "_" + cardId), data);
+        return { ...data, at: Date.now(), note: "", reviewedAt: 0 };
+      },
+      async loadAllAmendments() {
+        const { db, f } = await load();
+        const snap = await f.getDocs(f.collection(db, "amendments"));
+        return snap.docs.map((d) => { const a = d.data(); return { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
+      },
+      async reviewAmendment(uid, cardId, status, note) {
+        const { db, f } = await load();
+        await f.updateDoc(f.doc(db, "amendments", uid + "_" + cardId), { status, note: note || "", reviewedAt: f.serverTimestamp() });
+      },
+      async loadWeek(week) {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "settings", "week"));
+        const w = snap.exists() ? snap.data() : null;
+        return w && w.week === week ? { week, focus: w.focus || {}, goal: w.goal || {} } : { week, focus: {}, goal: {} };
+      },
+      async saveWeek(w) {
+        const { db, f } = await load();
+        await f.setDoc(f.doc(db, "settings", "week"), { week: w.week, focus: w.focus, goal: w.goal, updated: f.serverTimestamp() });
+      },
+      async loadChallenge(week) {
+        const { db, f } = await load();
+        const snap = await f.getDocs(f.query(f.collection(db, "challenge"), f.where("week", "==", week)));
+        const out = {};
+        snap.forEach((d) => { const x = d.data(); out[x.group] = x; });
+        return out;
+      },
+      async loadActivity() {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "users", user.uid));
+        return (snap.exists() && snap.data().activity) || {};
+      },
+      // One more card rated today. increment() adds up correctly even after working offline.
+      async bumpActivity(day) {
+        const { db, f } = await load();
+        await f.setDoc(f.doc(db, "users", user.uid), { activity: { [day]: f.increment(1) } }, { merge: true });
       },
       async getRosterEntry() {
         const { db, f } = await load();
