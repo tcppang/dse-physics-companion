@@ -24,6 +24,7 @@
   let view = { name: "loading" };
   let session = null;
   let profile = null;
+  let activity = {};            // { "2026-11-04": cards rated that day }
   const dash = { sub: "all", fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
 
   document.title = cfg.appName;
@@ -90,6 +91,94 @@
       try { progress[t.id] = await Store.loadTopic(t.id); }
       catch (e) { progress[t.id] = progress[t.id] || {}; toast("Could not load your progress. Check your connection."); }
     }));
+    try { activity = await Store.loadActivity(); } catch (e) { activity = activity || {}; }
+  }
+
+  // ---------- streak and badges ----------
+  const streakNow = () => window.Streak.compute(activity, cfg.dailyGoal, Date.now());
+  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now());
+  const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
+
+  function medal(b, size = 64) {
+    const fs = b.glyph.length <= 2 ? 22 : b.glyph.length === 3 ? 16 : 13;
+    return `<svg class="medal c-${b.cat}${b.earned ? "" : " locked"}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" class="m-ring"/><circle cx="32" cy="32" r="22" class="m-face"/>
+      <text x="32" y="${32 + fs * 0.36}" text-anchor="middle" class="m-glyph" style="font-size:${fs}px">${esc(b.glyph)}</text></svg>`;
+  }
+
+  // Pop-up for a reached daily goal or a new badge; queued so several show one after another.
+  const popQueue = [];
+  let popTimer = null;
+  function celebrate(html) {
+    popQueue.push(html);
+    if (!popTimer) showNextPop();
+  }
+  function showNextPop() {
+    const old = document.querySelector(".celebrate");
+    if (old) old.remove();
+    const html = popQueue.shift();
+    if (!html) { popTimer = null; return; }
+    const el = document.createElement("div");
+    el.className = "celebrate";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<div class="celebrate-card">${html}<small>Tap to close</small></div>`;
+    el.addEventListener("click", () => { clearTimeout(popTimer); showNextPop(); });
+    document.body.appendChild(el);
+    popTimer = setTimeout(showNextPop, 3600);
+  }
+
+  function streakPanel() {
+    const st = streakNow();
+    const left = Math.max(0, st.goal - st.todayCount);
+    const msg = st.todayDone ? (st.nextMilestone ? `Daily goal done. ${st.nextMilestone - st.current} more day${st.nextMilestone - st.current === 1 ? "" : "s"} to the ${st.nextMilestone}-day badge.` : "Daily goal done. See you tomorrow!")
+      : st.atRisk ? `Review ${left} more card${left === 1 ? "" : "s"} today to keep your ${st.kept}-day streak.`
+      : `Review ${left} card${left === 1 ? "" : "s"} today to start a streak.`;
+    const stateLabel = { done: "goal reached", saved: "streak saver used", partial: "some cards", missed: "missed", none: "no study", today: "today" };
+    return `<section class="streak-card${st.todayDone ? " lit" : ""}${st.atRisk ? " risk" : ""}" aria-label="Your streak">
+      <div class="streak-main">
+        <span class="flame big">${FLAME}</span>
+        <div class="streak-num"><b>${st.current}</b><span>day streak</span></div>
+        <div class="savers" title="Earn one for every 7 days in a row (up to ${window.Streak.MAX_SAVERS}). Used up automatically on a missed day.">
+          <b>${st.savers}</b><span>streak saver${st.savers === 1 ? "" : "s"}</span></div>
+      </div>
+      <div class="week" role="list">${st.week.map((d) => `<span class="wd s-${d.state}" role="listitem" aria-label="${d.key}: ${stateLabel[d.state]}"><i></i><small>${d.label}</small></span>`).join("")}</div>
+      <div class="goal"><div class="goalbar"><i style="width:${Math.min(100, (100 * st.todayCount) / st.goal)}%"></i></div><span>${Math.min(st.todayCount, st.goal)} / ${st.goal} cards today</span></div>
+      <p class="streak-msg">${msg}</p>
+    </section>`;
+  }
+
+  function badgeStrip() {
+    const list = badgesNow();
+    const earned = list.filter((b) => b.earned);
+    const next = list.filter((b) => !b.earned).sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
+    return `<button class="badge-strip" data-act="badges" type="button">
+      <div class="bs-head"><h2>Badges</h2><span class="pct">${earned.length} / ${list.length}</span></div>
+      <div class="bs-row">${earned.slice(-6).map((b) => medal(b, 44)).join("") || `<span class="foot">No badges yet: your first one is close.</span>`}</div>
+      ${next ? `<p class="foot">Next: <b>${next.title}</b> · ${next.value} / ${next.goal}</p>` : ""}
+    </button>`;
+  }
+
+  function viewBadges() {
+    const list = badgesNow();
+    const st = streakNow();
+    const cats = Object.keys(window.Badges.CAT_LABEL);
+    return `
+      <button class="btn-ghost back" data-act="home" type="button">← Home</button>
+      <div class="eyebrow">Your collection</div>
+      <h1>Badges</h1>
+      <p class="foot">${list.filter((b) => b.earned).length} of ${list.length} collected · best streak ${st.best} day${st.best === 1 ? "" : "s"}</p>
+      ${cats.map((cat) => {
+        const items = list.filter((b) => b.cat === cat);
+        if (!items.length) return "";
+        return `<section class="section"><h2>${window.Badges.CAT_LABEL[cat]}</h2>
+          <div class="badge-grid">${items.map((b) => `
+            <div class="badge-tile${b.earned ? " earned" : ""}">
+              ${medal(b)}
+              <div class="bt-text"><b>${esc(b.title)}</b><span>${esc(b.desc)}</span>
+                ${b.earned ? `<span class="bt-got">Collected</span>` : `<div class="goalbar small"><i style="width:${(100 * b.value) / b.goal}%"></i></div><span class="bt-prog">${b.value} / ${b.goal}</span>`}
+              </div>
+            </div>`).join("")}</div></section>`;
+      }).join("")}`;
   }
 
   async function rate(topicId, cardId, rating, qcRight) {
@@ -99,9 +188,19 @@
       const q = next.qc || { right: 0, wrong: 0 };
       next.qc = { right: q.right + (qcRight ? 1 : 0), wrong: q.wrong + (qcRight ? 0 : 1), last: qcRight };
     }
+    const beforeStreak = streakNow();
+    const beforeBadges = new Set(badgesNow().filter((b) => b.earned).map((b) => b.id));
     progress[topicId] = { ...(progress[topicId] || {}), [cardId]: next };
-    try { await Store.saveCard(topicId, cardId, next); }
+    const day = window.Streak.dayKey(now);
+    activity = { ...activity, [day]: (activity[day] || 0) + 1 };
+    try { await Promise.all([Store.saveCard(topicId, cardId, next), Store.bumpActivity(day)]); }
     catch (e) { toast("Not saved. Check your internet connection."); }
+    const st = streakNow();
+    if (st.todayDone && !beforeStreak.todayDone) {
+      celebrate(`<span class="flame huge">${FLAME}</span><b class="cel-title">${st.current}-day streak!</b><span>Daily goal reached. Come back tomorrow to keep it going.</span>`);
+    }
+    badgesNow().filter((b) => b.earned && !beforeBadges.has(b.id)).forEach((b) =>
+      celebrate(`${medal(b, 96)}<b class="cel-title">New badge: ${esc(b.title)}</b><span>${esc(b.desc)}</span>`));
     return next;
   }
 
@@ -135,6 +234,7 @@
       <div class="eyebrow">HKDSE Physics · Notes</div>
       <h1>Hi ${esc(first)}</h1>
       ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`}</p>` : ""}
+      ${user.role === "student" ? streakPanel() : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
         <div class="today-nums">
@@ -146,6 +246,7 @@
           <button class="btn" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, Math.min(fresh, cfg.newCardsPerSession)) : "All done for today"}</button>
         </div>
       </section>
+      ${user.role === "student" ? badgeStrip() : ""}
       <section class="topic-list" aria-labelledby="topics-h">
         <h2 id="topics-h">Units</h2>
         ${all.map(({ t, c }) => `
@@ -357,6 +458,7 @@
       <p>Again ${tl.again} · Not sure ${tl.hard} · Confident ${tl.good}</p>
       ${session.qc.total ? `<p>Quick checks: ${session.qc.right} / ${session.qc.total} correct</p>` : ""}
       <p class="foot">Cards you found hard come back sooner. Come back tomorrow for your next review.</p>
+      ${(() => { const st = streakNow(); return `<p class="done-streak"><span class="flame${st.todayDone ? " lit" : ""}">${FLAME}</span> ${st.current}-day streak${st.todayDone ? "" : ` · ${st.goal - st.todayCount} more card${st.goal - st.todayCount === 1 ? "" : "s"} for today's goal`}</p>`; })()}
       <div class="row">
         <button class="btn" data-act="home" type="button">Back to home</button>
         ${session.from ? `<button class="btn btn-line" data-act="topic" data-topic="${session.from}" type="button">Back to ${topicById(session.from).title}</button>` : ""}
@@ -397,6 +499,14 @@
     $("teacher-nav").hidden = !(user && user.role === "teacher");
     document.querySelectorAll("#teacher-nav [data-act]").forEach((b) => b.classList.toggle("on", (b.dataset.act === "dash") === (view.name === "dash")));
     if (user) $("who-name").textContent = user.email;
+    const chip = $("streak-chip");
+    chip.hidden = !user || user.role === "teacher" || ["login", "profile", "not-listed", "loading"].includes(view.name);
+    if (!chip.hidden) {
+      const st = streakNow();
+      chip.className = "streak-chip" + (st.todayDone ? " lit" : "") + (st.atRisk ? " risk" : "");
+      chip.innerHTML = `<span class="flame">${FLAME}</span><b>${st.current}</b>`;
+      chip.setAttribute("aria-label", `${st.current}-day streak. Open badges.`);
+    }
     const v = view.name;
     $app.classList.toggle("wide", v === "dash");
     $app.classList.toggle("cardview", v === "card" || v === "session");
@@ -414,7 +524,8 @@
       v === "topic" ? viewTopic() :
       v === "card" ? viewCard() :
       v === "session" ? viewSession() :
-      v === "done" ? viewDone() : "";
+      v === "done" ? viewDone() :
+      v === "badges" ? viewBadges() : "";
   }
 
   async function handleDash(act, el) {
@@ -514,6 +625,7 @@
       return go({ name: "home" });
     }
     if (act === "profile") return go({ name: "profile" });
+    if (act === "badges") return go({ name: "badges" });
     if (act === "dash") { dash.student = dash.card = null; go({ name: "dash" }); return dash.data ? null : loadDash(); }
     if (act.startsWith("d-")) return handleDash(act, el);
     // the unit page's filters are kept while moving between it and its cards
@@ -608,7 +720,7 @@
     if (!u) {
       // forget the previous person's data (shared iPads)
       Object.keys(progress).forEach((k) => delete progress[k]);
-      profile = null; session = null;
+      profile = null; session = null; activity = {};
       Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
       loginError = err || "";
       return go({ name: "login" });

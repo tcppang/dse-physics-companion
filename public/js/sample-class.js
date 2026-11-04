@@ -13,10 +13,17 @@
       return (h % 7) * 0.06;
     };
     const students = [];
+    // made-up recent daily activity so the streak column has something to show
+    const streaky = (activity, ability, now) => {
+      const days = Math.floor(ability * 14 * rnd());
+      for (let k = 0; k < days; k++) activity[window.Streak.dayKey(now - k * S.DAY)] = 5 + Math.floor(rnd() * 10);
+      return activity;
+    };
     const groups = ["51-PHY", "52-PHY"];
     for (let i = 0; i < 24; i++) {
       const ability = 0.25 + rnd() * 0.7;
       const progress = {};
+      const activity = {};
       let last = 0;
       window.TOPICS.forEach((topic, u) => {
         // earlier units are further along
@@ -34,6 +41,8 @@
             const q = s.qc || { right: 0, wrong: 0 };
             s.qc = { right: q.right + (right ? 1 : 0), wrong: q.wrong + (right ? 0 : 1), last: right };
             last = Math.max(last, t);
+            const k = window.Streak.dayKey(t);
+            activity[k] = (activity[k] || 0) + 1;
             t += (r === "again" ? 1 : s.interval) * S.DAY;
           }
           if (s) cards[card.id] = s;
@@ -43,7 +52,7 @@
       students.push({
         uid: "sample-" + i, name: "Sample student " + String(i + 1).padStart(2, "0"),
         email: "sample" + (i + 1) + "@example.edu.hk", class: groups[i % 2], classNo: Math.floor(i / 2) + 1,
-        lastActive: last, progress
+        lastActive: last, progress, activity: streaky(activity, ability, now)
       });
     }
     // Two students who signed in but never rated anything

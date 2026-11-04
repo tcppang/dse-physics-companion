@@ -42,5 +42,8 @@ window.APP_CONFIG = {
   */
 
   // Review settings
-  newCardsPerSession: 10
+  newCardsPerSession: 10,
+
+  // Streak: cards a student must review in a day for it to count
+  dailyGoal: 5
 };

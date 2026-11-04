@@ -57,6 +57,35 @@ Keep the Excel file itself private. Don't put it in the `public` folder.
 
 The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 
+## Streaks and badges
+
+**Streak.** A day counts when a student reviews at least **5 cards** (`dailyGoal` in `config.js`). Reviewing cards counts, not just logging in, so a streak always means some studying. Days follow the iPad's local time.
+- The top bar shows a flame with the streak number: grey until today's goal is reached, orange after, and red when the streak will end unless they study today.
+- The home page shows the streak, this week's days, today's progress and a short message.
+- **Streak savers:** every 7 days in a row earns one (keep up to 2). A saver is used automatically on a missed day, so one sick day doesn't wipe out a month.
+- A pop-up celebrates reaching the daily goal.
+
+**Badges (29).**
+
+| Group | Badges |
+|---|---|
+| Streaks | 3, 7, 14, 30, 50 and 100 days |
+| Cards mastered | 1, 10, 25, 50, 100, 200, all |
+| Units | 80% of each unit mastered |
+| Formulas | 5, 20, all formula cards mastered |
+| Quick checks | 10, 50, 200 right |
+| Effort | 50, 250, 1000 reviews |
+| Special | Explorer (tried every unit), Comeback (back after 7+ days away) |
+
+Students see them on the **Badges** page (tap the flame, or the Badges panel on the home page), with a progress bar for each badge they haven't earned yet. A pop-up shows each new badge.
+
+**For teachers:**
+- The dashboard has **Streak** and **Badges** columns (sortable) and an "on a 3+ day streak" tile.
+- A streak shown in red will end today.
+- The CSV includes current streak, best streak and badges.
+
+**How it's stored:** badges and streaks are worked out from data the app already saves: card progress, plus a count of cards reviewed per day (`activity` on each student's user record). Nothing else is stored.
+
 ## How the ratings work
 
 After seeing the answer, students tap one of three buttons:
@@ -157,7 +186,9 @@ public/css/cards-svg.css           diagram colours (light and dark)
 tools/import-cards.py              imports cards.json
 firestore.rules                    database security rules
 firebase.json                      hosting settings
-test-srs.js                        tests for the scheduler: node test-srs.js
+test-srs.js, test-streak.js, test-badges.js   tests: node test-srs.js (etc.)
+public/js/streak.js                daily streak and streak savers
+public/js/badges.js                the 29 badges
 ```
 
 ## Next steps (planned)

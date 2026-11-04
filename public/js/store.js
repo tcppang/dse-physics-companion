@@ -3,7 +3,7 @@
 // Without one: preview mode, progress kept in this browser's localStorage, sample class for the teacher view.
 //
 // Firestore layout:
-//   users/{uid}                    { name, email, class, classNo, lastActive }
+//   users/{uid}                    { name, email, class, classNo, lastActive, activity: { "2026-11-04": 12, ... } }
 //   users/{uid}/progress/{topicId} { cards: { cardId: srs state }, updated }
 //   roster/{email}                 { email, nameEn, nameZh, group, form, class, classNo, studentId }  (teacher uploads)
 //   settings/roster                { count, updated }  tells students whether a list exists
@@ -27,6 +27,7 @@
     const USER_KEY = "dsepc-preview-user";
     const PROFILE_KEY = "dsepc-preview-profile";
     const ROSTER_KEY = "dsepc-preview-roster";
+    const ACT_KEY = "dsepc-preview-activity";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -35,6 +36,7 @@
     let profile = read(PROFILE_KEY, null);
     let user = read(USER_KEY, null);
     let roster = read(ROSTER_KEY, []);
+    let activity = read(ACT_KEY, {});
 
     return {
       mode: "preview",
@@ -53,8 +55,20 @@
       },
       async getProfile() { return profile; },
       // Preview never blocks the preview student, so report no list.
+      async loadActivity() {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "users", user.uid));
+        return (snap.exists() && snap.data().activity) || {};
+      },
+      // One more card rated today. increment() adds up correctly even after working offline.
+      async bumpActivity(day) {
+        const { db, f } = await load();
+        await f.setDoc(f.doc(db, "users", user.uid), { activity: { [day]: f.increment(1) } }, { merge: true });
+      },
       async getRosterEntry() { return { entry: null, rosterExists: false }; },
       async loadRoster() { return roster; },
+      async loadActivity() { return { ...activity }; },
+      async bumpActivity(day) { activity[day] = (activity[day] || 0) + 1; write(ACT_KEY, activity); },
       async saveRoster(entries) { roster = entries; write(ROSTER_KEY, roster); },
       async saveProfile(p) { profile = { ...(profile || {}), ...p }; write(PROFILE_KEY, profile); },
       async loadTopic(topicId) { return { ...(data[topicId] || {}) }; },
@@ -71,7 +85,7 @@
         students.push({
           uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
           class: (profile && profile.class) || "51-PHY", classNo: (profile && profile.classNo) || 0,
-          lastActive: updated, progress: data
+          lastActive: updated, progress: data, activity
         });
         return { students, roster, sample: !roster.length, preview: true };
       }
@@ -202,7 +216,7 @@
         users.forEach((d) => {
           const u = d.data();
           if (roleOf(u.email) === "teacher") return;
-          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), progress: {} };
+          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), progress: {}, activity: u.activity || {} };
         });
         progress.forEach((d) => {
           const uid = d.ref.parent.parent.id;

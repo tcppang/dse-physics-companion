@@ -30,7 +30,7 @@
       return {
         uid: u ? u.uid : "email:" + r.email, email: r.email, name: r.nameEn || r.email, nameZh: r.nameZh || "",
         class: r.group || r.class || "", homeroom: r.class || "", classNo: r.classNo || 0, studentId: r.studentId || "",
-        lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, signedIn: !!u, onRoster: true
+        lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, activity: u ? u.activity || {} : {}, signedIn: !!u, onRoster: true
       };
     });
     Object.values(byEmail).forEach((u) => out.push({
@@ -131,12 +131,20 @@
     </div>`;
   }
 
+  const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
+
   // ---------- views ----------
   function overview(state) {
     const topic = scopeOf(state);
     const now = Date.now();
     const list = filtered(state);
-    const rows = list.map((st) => ({ st, c: studentStats(st, topic, now) }));
+    const goal = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5;
+    const rows = list.map((st) => ({
+      st, c: studentStats(st, topic, now),
+      streak: window.Streak.compute(st.activity, goal, now),
+      badges: window.Badges.evaluate(st.progress, st.activity, window.TOPICS, goal, now).filter((b) => b.earned).length
+    }));
+    const onStreak = rows.filter((r) => r.streak.current >= 3).length;
     const active = rows.filter((r) => r.c.last > now - WEEK).length;
     const notStarted = rows.filter((r) => r.c.started === 0).length;
     const signedIn = rows.filter((r) => r.st.signedIn !== false).length;
@@ -156,6 +164,7 @@
         ${tile(rows.length, "students", `${signedIn} signed in · ${active} active in the last 7 days`)}
         ${tile(avg + "%", "average cards mastered", `${topic.cards.length} cards in this topic`)}
         ${tile(ratings7, "ratings in the last 7 days")}
+        ${tile(onStreak, "on a 3+ day streak", `daily goal: ${goal} cards`)}
         ${tile(notStarted, "not started yet", rows.length - signedIn ? `${rows.length - signedIn} never signed in` : notStarted ? "Remind them to start" : "Everyone has started")}
       </section>
       <div class="tabs" role="tablist">
@@ -194,15 +203,16 @@
       class: (r) => (r.st.class || "~") + (r.st.homeroom || "") + String(r.st.classNo || 99).padStart(3, "0"),
       name: (r) => (r.st.name || "").toLowerCase(),
       mastered: (r) => r.c.mastered, learning: (r) => r.c.learning, overdue: (r) => r.c.overdue,
-      ratings7: (r) => r.c.ratings7, last: (r) => r.c.last
+      ratings7: (r) => r.c.ratings7, last: (r) => r.c.last,
+      streak: (r) => r.streak.current * 1000 + r.streak.best, badges: (r) => r.badges
     }[key];
     rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
     const th = (k, label, cls = "") => `<th class="${cls}"><button class="sort${key === k ? " on" : ""}" data-act="d-sort" data-key="${k}" type="button">${label}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
     return `<section class="dash-sec">
-      <p class="foot">"Learning" = cards the student last rated Again or Not sure. "Overdue" = reviews they have not done. Tap a student for card-by-card detail.</p>
+      <p class="foot">"Learning" = cards the student last rated Again or Not sure. "Overdue" = reviews they have not done. Streak in red = it ends unless they study today. Tap a student for card-by-card detail.</p>
       <div class="scroll"><table class="dtable">
-        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("last", "Last active")}</tr></thead>
-        <tbody>${rows.map(({ st, c }) => `
+        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("streak", "Streak", "n")}${th("badges", "Badges", "n")}${th("last", "Last active")}</tr></thead>
+        <tbody>${rows.map(({ st, c, streak, badges }) => `
           <tr class="click" data-act="d-student" data-uid="${esc(st.uid)}" tabindex="0">
             <td class="nowrap">${esc(st.class || "–")}<small>${esc(st.homeroom)}${st.classNo ? " (" + st.classNo + ")" : ""}</small></td>
             <td><b>${esc(st.name)}</b> ${esc(st.nameZh)}<small>${esc(st.email)}</small></td>
@@ -210,6 +220,8 @@
             <td class="n ${c.learning >= 5 ? "warn" : ""}">${c.learning}</td>
             <td class="n ${c.overdue >= 5 ? "warn" : ""}">${c.overdue}</td>
             <td class="n">${c.ratings7}</td>
+            <td class="n${streak.atRisk ? " warn" : ""}" title="best ${streak.best}">${streak.current ? `<span class="flame sm${streak.todayDone ? " lit" : ""}">${FLAME}</span>${streak.current}` : "–"}</td>
+            <td class="n">${badges}</td>
             <td class="nowrap ${c.last < Date.now() - WEEK ? "warn" : ""}">${st.signedIn === false ? "Not signed in" : ago(c.last, Date.now())}</td>
           </tr>`).join("")}</tbody>
       </table></div>
@@ -229,6 +241,9 @@
       <h1>${esc(st.name)} ${esc(st.nameZh)}</h1>
       <p class="foot">${esc(st.email)}${st.studentId ? " · " + esc(st.studentId) : ""} · ${st.signedIn === false ? "has not signed in yet" : "last active " + ago(c.last, now).toLowerCase()}</p>
       <section class="tiles">
+        ${(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
+          const nb = window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now).filter((b) => b.earned).length;
+          return tile(sk.current + " day" + (sk.current === 1 ? "" : "s"), "current streak", `best ${sk.best} · ${nb} badges`); })()}
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
         ${tile(c.learning, "cards still learning", "last rated Again or Not sure")}
         ${tile(c.overdue, "reviews overdue")}
@@ -393,12 +408,14 @@
     const topic = scopeOf(state);
     const now = Date.now();
     const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Last active",
+    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Streak", "Best streak", "Badges", "Last active",
       ...topic.cards.map((c) => c.id)];
     const rows = filtered(state).map((st) => {
       const c = studentStats(st, topic, now);
       const cards = (st.progress || {})[topic.id] || {};
       return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
+        ...(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
+          return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now).filter((b) => b.earned).length]; })(),
         c.last ? new Date(c.last).toISOString().slice(0, 10) : "",
         ...topic.cards.map((card) => (cards[card.id] ? RATING_LABEL[cards[card.id].lastRating] : ""))];
     });

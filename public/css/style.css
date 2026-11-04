@@ -22,6 +22,8 @@
   --water: #D5E9F5;
   --ice: #EEF7FC;
   --glass: #8FA3B8;
+  --purple: #7B3FA0;
+  --flame: #F0780A;
 
   --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --f-body: "Atkinson Hyperlegible", -apple-system, "Segoe UI", system-ui, sans-serif;
@@ -35,7 +37,7 @@
     --accent: #8C97F2; --accent-soft: #262C52; --on-accent: #10141C;
     --hot: #F07A63; --cold: #5DB4E2; --again: #EE7466; --hard: #E1A645; --good: #4CC08A; --easy: #77A4F0;
     --given: #4CC08A; --memorise: #EE7466; --concept: #8C97F2;
-    --metal: #4A5566; --water: #1B3446; --ice: #22394A; --glass: #7C90A6;
+    --metal: #4A5566; --water: #1B3446; --ice: #22394A; --glass: #7C90A6; --purple: #C39BE0; --flame: #FF9A3D;
     color-scheme: dark;
   }
 }
@@ -44,7 +46,7 @@
   --accent: #8C97F2; --accent-soft: #262C52; --on-accent: #10141C;
   --hot: #F07A63; --cold: #5DB4E2; --again: #EE7466; --hard: #E1A645; --good: #4CC08A; --easy: #77A4F0;
   --given: #4CC08A; --memorise: #EE7466; --concept: #8C97F2;
-  --metal: #4A5566; --water: #1B3446; --ice: #22394A; --glass: #7C90A6;
+  --metal: #4A5566; --water: #1B3446; --ice: #22394A; --glass: #7C90A6; --purple: #C39BE0; --flame: #FF9A3D;
   color-scheme: dark;
 }
 
@@ -280,7 +282,7 @@ details.example ol { margin: 0 0 16px; padding-left: 1.3em; display: grid; gap: 
 .filter-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .profile-form { display: grid; gap: 16px; max-width: 360px; }
 
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 2px; align-content: start; }
 .tile b { font: 800 2rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
 .tile span { font-weight: 700; }
@@ -418,4 +420,85 @@ button { -webkit-user-select: none; user-select: none; }
   .rb { min-height: 46px; } .rb small { display: none; }
   .reveal { min-height: 46px; }
   .fc-fig svg { max-height: 60vh; }
+}
+
+/* ---------- Streak ---------- */
+.flame { display: inline-flex; width: 1.2em; height: 1.2em; color: var(--line); vertical-align: -0.2em; }
+.flame svg { width: 100%; height: 100%; fill: currentColor; }
+.flame.lit, .lit .flame { color: var(--flame); }
+.risk .flame { color: var(--again); }
+.flame.sm { width: 1em; height: 1em; margin-right: 3px; }
+.streak-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px 4px 8px; min-height: 40px; font: 800 1rem/1 var(--f-display); cursor: pointer; color: var(--ink); }
+.streak-chip .flame { width: 1.35em; height: 1.35em; }
+.streak-chip.lit { border-color: var(--flame); }
+.streak-chip.risk { border-color: var(--again); }
+
+.streak-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 14px; }
+.streak-card.lit { border-color: var(--flame); }
+.streak-main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.flame.big { width: 52px; height: 52px; }
+.streak-num { display: grid; }
+.streak-num b { font: 800 2.4rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.streak-num span { color: var(--muted); font-weight: 700; }
+.savers { margin-left: auto; display: grid; justify-items: end; color: var(--muted); font-size: 0.85rem; cursor: help; }
+.savers b { font: 800 1.3rem/1 var(--f-display); color: var(--cold); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 420px; }
+.wd { display: grid; justify-items: center; gap: 4px; }
+.wd i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface-2); }
+.wd small { font: 500 0.72rem/1 var(--f-mono); color: var(--muted); }
+.wd.s-done i { background: var(--flame); border-color: var(--flame); }
+.wd.s-saved i { background: var(--cold); border-color: var(--cold); }
+.wd.s-partial i { border-color: var(--flame); }
+.wd.s-today i { border-color: var(--ink); border-style: dashed; }
+.goal { display: flex; align-items: center; gap: 12px; }
+.goalbar { flex: 1; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; max-width: 320px; }
+.goalbar i { display: block; height: 100%; background: var(--flame); border-radius: 999px; }
+.goalbar.small { height: 8px; max-width: none; }
+.goalbar.small i { background: var(--accent); }
+.goal span { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.streak-msg { margin: 0; color: var(--muted); }
+.risk .streak-msg { color: var(--again); font-weight: 700; }
+.done-streak { font-weight: 700; display: flex; align-items: center; gap: 6px; margin: 0; }
+
+/* ---------- Badges ---------- */
+.medal { --c: var(--accent); flex: none; }
+.medal.c-streak { --c: var(--flame); } .medal.c-mastery { --c: var(--good); } .medal.c-unit { --c: var(--accent); }
+.medal.c-formula { --c: var(--purple); } .medal.c-qc { --c: var(--cold); } .medal.c-effort { --c: var(--hard); } .medal.c-extra { --c: var(--again); }
+.medal .m-ring { fill: var(--c); }
+.medal .m-face { fill: var(--surface); stroke: var(--c); stroke-width: 2; }
+.medal .m-glyph { fill: var(--c); font-family: var(--f-display); font-weight: 800; }
+.medal.locked .m-ring { fill: var(--surface-2); }
+.medal.locked .m-face { stroke: var(--line); }
+.medal.locked .m-glyph { fill: var(--muted); opacity: 0.6; }
+
+.badge-strip { display: grid; gap: 10px; text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; cursor: pointer; }
+.bs-head { display: flex; justify-content: space-between; align-items: baseline; }
+.bs-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 44px; }
+.badge-strip .foot { margin: 0; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.badge-tile { display: flex; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.badge-tile.earned { border-color: var(--good); }
+.bt-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.bt-text span { color: var(--muted); font-size: 0.88rem; }
+.bt-got { color: var(--good) !important; font-weight: 700; }
+.bt-prog { font-variant-numeric: tabular-nums; }
+
+/* ---------- Celebration pop-up ---------- */
+.celebrate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(10, 16, 28, 0.45); padding: 24px; cursor: pointer; }
+.celebrate-card { background: var(--surface); color: var(--ink); border-radius: 20px; padding: 28px 26px 18px; max-width: 360px; width: 100%; display: grid; justify-items: center; gap: 10px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+.celebrate-card small { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+.cel-title { font: 800 1.5rem/1.2 var(--f-display); }
+.flame.huge { width: 96px; height: 96px; color: var(--flame); }
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate-card { animation: pop 0.45s cubic-bezier(.2, 1.4, .4, 1); }
+  .celebrate-card .medal, .celebrate-card .flame { animation: wiggle 0.9s ease-in-out 0.2s; }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes wiggle { 0%, 100% { transform: none; } 30% { transform: rotate(-8deg) scale(1.08); } 60% { transform: rotate(6deg) scale(1.04); } }
+}
+@media (max-width: 520px) {
+  .streak-card { padding: 14px; gap: 10px; }
+  .flame.big { width: 42px; height: 42px; }
+  .streak-num b { font-size: 2rem; }
+  .wd i { width: 26px; height: 26px; }
+  .badge-grid { grid-template-columns: 1fr; }
 }
