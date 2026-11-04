@@ -27,6 +27,13 @@
   let activity = {};            // { "2026-11-04": cards rated that day }
   let firstLoginAt = 0;         // when this student first opened the app
   let welcomePending = false;   // show the First login badge after the first screen appears
+  let game = { xpTotal: 0, xpDays: {}, boss: {} };   // XP and boss results
+  let week = { week: "", focus: {}, goal: {} };        // teacher's settings for this week
+  let challenge = {};                                  // this week's class-challenge totals by group
+  let boss = null;                                     // a boss battle in progress
+  let bossTimer = null;
+  const G = window.Game;
+  if (cfg.bossUnlock) G.BOSS.unlock = cfg.bossUnlock;
   const dash = { sub: "all", fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
 
   document.title = cfg.appName;
@@ -82,6 +89,7 @@
   }
 
   function go(next) {
+    if (next.name !== "boss") stopBossTimer();
     view = next;
     render();
     window.scrollTo(0, 0);
@@ -94,11 +102,202 @@
       catch (e) { progress[t.id] = progress[t.id] || {}; toast("Could not load your progress. Check your connection."); }
     }));
     try { activity = await Store.loadActivity(); } catch (e) { activity = activity || {}; }
+    try { game = await Store.loadGame(); } catch (e) { /* keep what we have */ }
   }
 
   // ---------- streak and badges ----------
   const streakNow = () => window.Streak.compute(activity, cfg.dailyGoal, Date.now());
-  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now(), { firstLogin: firstLoginAt });
+  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now(), { firstLogin: firstLoginAt, boss: game.boss });
+  const myGroup = () => (profile && profile.class) || "";
+  const questsNow = () => G.quests({ progress, activity, topics: TOPICS, goal: cfg.dailyGoal, now: Date.now(), focus: (week.focus || {})[myGroup()] || "", boss: game.boss });
+  const levelNow = () => G.level(game.xpTotal);
+
+  // Give XP: saved for the student and added to the group's class-challenge total.
+  async function giveXP(amount, reviews = 0) {
+    const now = Date.now(), day = window.Streak.dayKey(now);
+    game = { ...game, xpTotal: game.xpTotal + amount, xpDays: { ...game.xpDays, [day]: (game.xpDays[day] || 0) + amount } };
+    const g = myGroup(), wk = G.weekKey(now);
+    if (g) {
+      const goal = (week.goal || {})[g] || cfg.classGoal, was = (challenge[g] || {}).xp || 0;
+      challenge = { ...challenge, [g]: { ...(challenge[g] || {}), group: g, week: wk, xp: was + amount, reviews: ((challenge[g] || {}).reviews || 0) + reviews } };
+      if (was < goal && was + amount >= goal) {
+        celebrate(`${window.Art.icon("mastery", 88, "cel-icon")}<b class="cel-title">${esc(g)} reached the class goal!</b><span>Together you earned ${goal.toLocaleString("en")} XP this week. Your XP pushed the group over the line.</span>`);
+      }
+    }
+    try { await Store.addXP(amount, { day, week: wk, group: g, reviews }); } catch (e) { /* offline: Firestore retries */ }
+  }
+
+  // Everything that can be earned by an action: quests, badges, level-ups. Call before, then after.
+  function snapshot() {
+    return { badges: new Set(badgesNow().filter((b) => b.earned).map((b) => b.id)), quests: new Set(questsNow().filter((q) => q.done).map((q) => q.id)), level: levelNow().level };
+  }
+  async function rewards(before) {
+    for (const q of questsNow().filter((q) => q.done && !before.quests.has(q.id))) {
+      await giveXP(G.XP.quest);
+      celebrate(`${window.Art.icon("qc", 88, "cel-icon")}<b class="cel-title">Quest complete!</b><span>${esc(q.title)}: ${esc(q.desc)}</span><span class="cel-xp">+${G.XP.quest} XP</span>`);
+    }
+    badgesNow().filter((b) => b.earned && !before.badges.has(b.id)).forEach((b) =>
+      celebrate(`${medal(b, 96)}<b class="cel-title">New badge: ${esc(b.title)}</b><span>${esc(b.desc)}</span>`));
+    const lv = levelNow();
+    if (lv.level > before.level) celebrate(`<span class="lv-big">${lv.level}</span><b class="cel-title">Level up!</b><span>You are now Level ${lv.level}: <b>${lv.title}</b>.</span>`);
+  }
+
+  function playerCard() {
+    const lv = levelNow();
+    const wk = G.weekDays(Date.now()).reduce((a, d) => a + (game.xpDays[d] || 0), 0);
+    return `<section class="player-card" aria-label="Your level">
+      <span class="lv-ring" style="--p:${(100 * lv.into / lv.span).toFixed(1)}"><b>${lv.level}</b></span>
+      <div class="pl-text">
+        <span class="eyebrow">Level ${lv.level}</span>
+        <b class="pl-title">${lv.title}</b>
+        <div class="goalbar xp"><i style="width:${(100 * lv.into / lv.span).toFixed(1)}%"></i></div>
+        <span class="foot">${lv.into} / ${lv.span} XP · ${lv.toNext} XP to Level ${lv.level + 1} · ${wk} XP this week</span>
+      </div>
+    </section>`;
+  }
+
+  function questCard() {
+    const qs = questsNow();
+    const end = new Date(G.weekStart(Date.now()) + 7 * S.DAY);
+    const daysLeft = Math.max(1, Math.ceil((end - Date.now()) / S.DAY));
+    return `<section class="quest-card" aria-labelledby="quest-h">
+      <div class="bs-head"><h2 id="quest-h">Weekly quests</h2><span class="pct">${qs.filter((q) => q.done).length} / ${qs.length} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</span></div>
+      <ul class="quests">${qs.map((q) => `
+        <li class="quest${q.done ? " done" : ""}">
+          <span class="q-tick" aria-hidden="true">${q.done ? "✓" : ""}</span>
+          <span class="q-body"><b>${esc(q.title)}</b><span>${esc(q.desc)}</span>
+            <span class="q-bar"><span class="goalbar small"><i style="width:${(100 * q.value / q.goal).toFixed(0)}%"></i></span><small>${q.value} / ${q.goal}</small></span></span>
+          <span class="q-xp">+${q.xp} XP</span>
+        </li>`).join("")}</ul>
+      <p class="foot">New quests every Monday.</p>
+    </section>`;
+  }
+
+  // Groups racing against this student's group: the same form (e.g. 51-PHY and 52-PHY).
+  function challengeCard() {
+    const g = myGroup();
+    if (!g) return "";
+    const form = g.charAt(0);
+    const groups = cfg.classes.filter((c) => c.charAt(0) === form);
+    const goal = (week.goal || {})[g] || cfg.classGoal;
+    const mine = (challenge[g] || {}).xp || 0;
+    const myWeek = G.weekDays(Date.now()).reduce((a, d) => a + (game.xpDays[d] || 0), 0);
+    const max = Math.max(goal, ...groups.map((x) => (challenge[x] || {}).xp || 0));
+    return `<section class="challenge-card" aria-labelledby="chal-h">
+      <div class="bs-head"><h2 id="chal-h">Class challenge</h2><span class="pct">${Math.min(100, Math.round(100 * mine / goal))}%</span></div>
+      <p class="foot"><b>${esc(g)}</b> goal this week: <b>${goal.toLocaleString("en")} XP</b> together. You added ${myWeek.toLocaleString("en")} XP.</p>
+      <div class="chal-main"><div class="goalbar big"><i style="width:${Math.min(100, 100 * mine / goal).toFixed(1)}%"></i></div><b>${mine.toLocaleString("en")} / ${goal.toLocaleString("en")}</b></div>
+      ${groups.length > 1 ? `<div class="race">${groups.map((x) => {
+        const v = (challenge[x] || {}).xp || 0;
+        return `<div class="race-row${x === g ? " mine" : ""}"><span>${esc(x)}</span><span class="race-bar"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><b>${v.toLocaleString("en")}</b></div>`;
+      }).join("")}</div>` : ""}
+      ${Object.values(challenge).some((x) => x.sample) ? `<p class="foot">Preview: the other groups' totals are made up.</p>` : ""}
+    </section>`;
+  }
+
+  async function loadWeekAndChallenge() {
+    const wk = G.weekKey(Date.now());
+    try { week = await Store.loadWeek(wk); } catch (e) { week = { week: wk, focus: {}, goal: {} }; }
+    try { challenge = await Store.loadChallenge(wk, cfg.classes.filter((c) => myGroup() && c.charAt(0) === myGroup().charAt(0))); } catch (e) { challenge = {}; }
+  }
+
+  // ---------- boss battles ----------
+  function bossCard(t) {
+    const st = G.bossStatus(t, progress);
+    const rec = game.boss[t.id] || {};
+    if (!st.unlocked) {
+      return `<section class="boss-card locked u-${t.id}">
+        <span class="boss-face">${window.Art.icon("boss", 40)}</span>
+        <div class="boss-text"><b>Boss battle locked</b><span>Master ${Math.round(G.BOSS.unlock * 100)}% of ${t.title} to unlock it: ${st.mastered} / ${st.need} cards.</span>
+          <div class="goalbar small"><i style="width:${(100 * st.mastered / st.need).toFixed(0)}%"></i></div></div>
+      </section>`;
+    }
+    return `<section class="boss-card u-${t.id}${rec.wonAt ? " won" : ""}">
+      <span class="boss-face">${window.Art.icon("boss", 40)}</span>
+      <div class="boss-text"><b>${rec.wonAt ? "Boss defeated!" : "Boss battle ready"}</b>
+        <span>${G.BOSS.questions} quick questions, ${G.BOSS.seconds} seconds each. Get ${G.BOSS.toWin} right to win${rec.wonAt ? "" : ` a trophy and ${G.XP.boss} XP`}.${rec.best ? ` Best: ${rec.best} / ${G.BOSS.questions}.` : ""}</span></div>
+      <button class="btn boss-btn" data-act="boss-start" data-topic="${t.id}" type="button">${rec.wonAt ? "Play again" : "Fight the boss"}</button>
+    </section>`;
+  }
+
+  function stopBossTimer() { if (bossTimer) { clearInterval(bossTimer); bossTimer = null; } }
+  function startBossQuestion() {
+    stopBossTimer();
+    boss.deadline = Date.now() + G.BOSS.seconds * 1000;
+    bossTimer = setInterval(() => {
+      const left = boss.deadline - Date.now();
+      const bar = document.querySelector(".boss-timer i"), txt = document.querySelector(".boss-secs");
+      if (bar) bar.style.width = Math.max(0, (100 * left) / (G.BOSS.seconds * 1000)) + "%";
+      if (txt) txt.textContent = Math.max(0, Math.ceil(left / 1000)) + "s";
+      if (left <= 0) bossAnswer(-1);
+    }, 100);
+  }
+  function bossAnswer(i) {
+    if (!boss || boss.picked != null) return;
+    stopBossTimer();
+    const q = boss.qs[boss.i];
+    boss.picked = i;
+    const right = i === q.card.qc.answer;
+    if (right) boss.score++;
+    boss.answers.push({ card: q.card, picked: i, right });
+    render();
+    setTimeout(() => { if (boss && boss.picked != null && view.name === "boss") bossNext(); }, right ? 900 : 1600);
+  }
+  async function bossNext() {
+    boss.i++;
+    boss.picked = null;
+    if (boss.i < boss.qs.length) { render(); return startBossQuestion(); }
+    // finished
+    const t = topicById(boss.unit);
+    const won = boss.score >= G.BOSS.toWin;
+    const firstWin = won && !(game.boss[t.id] || {}).wonAt;
+    const before = snapshot();
+    const rec = game.boss[t.id] || { best: 0, tries: 0 };
+    game = { ...game, boss: { ...game.boss, [t.id]: { best: Math.max(rec.best || 0, boss.score), tries: (rec.tries || 0) + 1, wonAt: rec.wonAt || (won ? Date.now() : 0) } } };
+    boss.done = { won, firstWin };
+    try { await Store.saveBoss(t.id, { score: boss.score, won }); } catch (e) { toast("Not saved. Check your internet connection."); }
+    if (firstWin) await giveXP(G.XP.boss);
+    render();
+    if (won) celebrate(`<span class="boss-win u-${t.id}">${window.Art.icon("boss", 96)}</span><b class="cel-title">${t.title} boss defeated!</b><span>${boss.score} / ${G.BOSS.questions} correct.${firstWin ? ` +${G.XP.boss} XP` : ""}</span>`);
+    await rewards(before);
+  }
+
+  function viewBoss() {
+    const t = topicById(boss.unit);
+    const hp = Math.max(0, G.BOSS.toWin - boss.score);
+    const hearts = Array.from({ length: G.BOSS.toWin }, (_, k) => `<i class="${k < hp ? "on" : ""}"></i>`).join("");
+    if (boss.done) {
+      const wrong = boss.answers.filter((a) => !a.right);
+      return `<button class="btn-ghost back" data-act="topic" data-topic="${t.id}" type="button">← ${t.title}</button>
+        <section class="boss-arena u-${t.id} ${boss.done.won ? "won" : "lost"}">
+          <span class="boss-face big">${window.Art.icon("boss", 64)}</span>
+          <h1>${boss.done.won ? "Boss defeated!" : "The boss survived"}</h1>
+          <p>${boss.score} / ${G.BOSS.questions} correct · you needed ${G.BOSS.toWin}.${boss.done.firstWin ? ` +${G.XP.boss} XP and a trophy badge.` : ""}</p>
+          <div class="row"><button class="btn" data-act="boss-start" data-topic="${t.id}" type="button">${boss.done.won ? "Play again" : "Try again"}</button>
+            <button class="btn btn-line" data-act="topic" data-topic="${t.id}" type="button">Back to ${t.title}</button></div>
+        </section>
+        ${wrong.length ? `<section class="section"><h2>Learn from your mistakes</h2>
+          <ul class="checklist">${wrong.map((a) => `<li class="boss-review"><b>${a.card.qc.prompt}</b>
+            <span>Answer: <b class="ok">${a.card.qc.options[a.card.qc.answer]}</b>${a.picked >= 0 ? ` · you chose ${a.card.qc.options[a.picked]}` : " · time ran out"}</span>
+            <span class="foot">${a.card.qc.explanation}</span>
+            <button class="btn-ghost" data-act="card" data-topic="${t.id}" data-card="${a.card.id}" type="button">Open the card →</button></li>`).join("")}</ul></section>` : ""}`;
+    }
+    const q = boss.qs[boss.i];
+    const done = boss.picked != null;
+    return `<div class="session-top"><button class="btn-ghost back" data-act="boss-quit" type="button">← Give up</button><span class="session-count">${boss.i + 1} / ${boss.qs.length}</span></div>
+      <section class="boss-arena u-${t.id}">
+        <div class="boss-head"><span class="boss-face">${window.Art.icon("boss", 44)}</span>
+          <div><b>${t.title} boss</b><div class="hearts" aria-label="Boss has ${hp} hearts left">${hearts}</div></div>
+          <span class="boss-score">${boss.score} hit${boss.score === 1 ? "" : "s"}</span></div>
+        <div class="boss-timer"><i style="width:100%"></i></div><span class="boss-secs">${G.BOSS.seconds}s</span>
+        <p class="prompt-big">${q.card.qc.prompt}</p>
+        <div class="qc-opts boss-opts">${q.order.map((oi) => {
+          const cls = !done ? "" : oi === q.card.qc.answer ? " right" : oi === boss.picked ? " wrong" : " dim";
+          return `<button class="qc-opt${cls}" data-act="boss-pick" data-i="${oi}" type="button" ${done ? "disabled" : ""}>${q.card.qc.options[oi]}</button>`;
+        }).join("")}</div>
+        ${done ? `<p class="qc-fb ${boss.picked === q.card.qc.answer ? "ok" : "no"}">${boss.picked === q.card.qc.answer ? "Hit! The boss loses a heart." : boss.picked < 0 ? "Too slow!" : "Missed."} ${boss.picked === q.card.qc.answer ? "" : "Answer: " + q.card.qc.options[q.card.qc.answer]}</p>` : ""}
+      </section>`;
+  }
   const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
 
   const medal = (b, size = 64) => window.Art.medal(b, size);
@@ -193,24 +392,33 @@
 
   async function rate(topicId, cardId, rating, qcRight) {
     const now = Date.now();
-    const next = S.schedule(stateOf(topicId, cardId), rating, now);
+    const prev = stateOf(topicId, cardId);
+    const wasDue = !!prev && S.isDue(prev, now);
+    const next = S.schedule(prev, rating, now);
+    // remember, on this review, whether the quick check was right (q) and whether the card was due (d)
+    const h = next.history[next.history.length - 1];
+    if (qcRight != null) h.q = qcRight ? 1 : 0;
+    if (wasDue) h.d = 1;
+    const before = snapshot();
     if (qcRight != null) {
       const q = next.qc || { right: 0, wrong: 0 };
       next.qc = { right: q.right + (qcRight ? 1 : 0), wrong: q.wrong + (qcRight ? 0 : 1), last: qcRight };
     }
     const beforeStreak = streakNow();
-    const beforeBadges = new Set(badgesNow().filter((b) => b.earned).map((b) => b.id));
     progress[topicId] = { ...(progress[topicId] || {}), [cardId]: next };
     const day = window.Streak.dayKey(now);
     activity = { ...activity, [day]: (activity[day] || 0) + 1 };
     try { await Promise.all([Store.saveCard(topicId, cardId, next), Store.bumpActivity(day)]); }
     catch (e) { toast("Not saved. Check your internet connection."); }
+    const gained = G.reviewXP(qcRight === true, wasDue);
+    await giveXP(gained, 1);
+    next.xp = gained;
     const st = streakNow();
     if (st.todayDone && !beforeStreak.todayDone) {
-      celebrate(`<span class="flame huge">${FLAME}</span><b class="cel-title">${st.current}-day streak!</b><span>Daily goal reached. Come back tomorrow to keep it going.</span>`);
+      await giveXP(G.XP.dailyGoal);
+      celebrate(`<span class="flame huge">${FLAME}</span><b class="cel-title">${st.current}-day streak!</b><span>Daily goal reached. Come back tomorrow to keep it going.</span><span class="cel-xp">+${G.XP.dailyGoal} XP</span>`);
     }
-    badgesNow().filter((b) => b.earned && !beforeBadges.has(b.id)).forEach((b) =>
-      celebrate(`${medal(b, 96)}<b class="cel-title">New badge: ${esc(b.title)}</b><span>${esc(b.desc)}</span>`));
+    await rewards(before);
     return next;
   }
 
@@ -244,7 +452,7 @@
       <div class="eyebrow">HKDSE Physics · Notes</div>
       <h1>Hi ${esc(first)}</h1>
       ${profile ? `<p class="foot">${esc(profile.class)}${profile.homeroom ? " · " + esc(profile.homeroom) : ""}${profile.classNo ? ", no. " + esc(profile.classNo) : ""}${profile.fromRoster ? "" : ` · <button class="btn-ghost inline-btn" data-act="profile" type="button">Change</button>`}</p>` : ""}
-      ${user.role === "student" ? streakPanel() : ""}
+      ${user.role === "student" ? `<div class="hero-row">${playerCard()}${streakPanel()}</div>` : ""}
       ${user.role === "student" ? badgeStrip() : ""}
       <section class="today" aria-labelledby="today-h">
         <h2 id="today-h">Today</h2>
@@ -257,6 +465,7 @@
           <button class="btn" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, Math.min(fresh, cfg.newCardsPerSession)) : "All done for today"}</button>
         </div>
       </section>
+      ${user.role === "student" ? questCard() + challengeCard() : ""}
       ${journeyMap(all)}
       <section class="topic-list" aria-labelledby="topics-h">
         <h2 id="topics-h">Units</h2>
@@ -311,6 +520,7 @@
       <div class="topic-top">
         <div class="eyebrow">${t.label}</div>
         <h1 class="unit-title u-${t.id}"><span class="unit-icon" aria-hidden="true">${window.Art.icon(t.id, 36)}</span>${t.title}</h1>
+        ${user.role === "student" ? bossCard(t) : ""}
         <div class="fchips" role="group" aria-label="Filter by topic">
           ${chip("all", "All topics", f.topic === "all")}
           ${t.sections.map((sec, i) => chip(i, sec, String(f.topic) === String(i))).join("")}
@@ -449,7 +659,7 @@
     }));
     due.sort((a, b) => a.at - b.at);
     const queue = [...due, ...fresh.slice(0, cfg.newCardsPerSession)];
-    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0 }, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
+    return { queue, i: 0, face: { revealed: false, picked: null }, tally: { again: 0, hard: 0, good: 0 }, xp: 0, qc: { right: 0, total: 0 }, repeats: {}, from: topicIds.length === 1 ? topicIds[0] : null };
   }
 
   function viewSession() {
@@ -469,6 +679,7 @@
     return `<section class="done">
       <div class="login-mark" aria-hidden="true">✓</div>
       <h1>Session complete</h1>
+      <p class="cel-xp">+${session.xp} XP this session</p>
       <p>Again ${tl.again} · Not sure ${tl.hard} · Confident ${tl.good}</p>
       ${session.qc.total ? `<p>Quick checks: ${session.qc.right} / ${session.qc.total} correct</p>` : ""}
       <p class="foot">Cards you found hard come back sooner. Come back tomorrow for your next review.</p>
@@ -502,7 +713,12 @@
   async function loadDash() {
     dash.loading = true; dash.error = "";
     render();
-    try { dash.data = window.Dashboard.prepare(await Store.loadClassData()); }
+    try {
+      dash.data = window.Dashboard.prepare(await Store.loadClassData());
+      const wk = G.weekKey(Date.now());
+      const groups = [...new Set(dash.data.students.map((x) => x.class).filter((g) => g && g !== "Not on list"))];
+      [dash.week, dash.challenge] = await Promise.all([Store.loadWeek(wk), Store.loadChallenge(wk, groups)]);
+    }
     catch (e) { dash.error = "Could not load class data (" + (e.code || e.message) + "). Check that your email is in the teacher list in firestore.rules, then try again."; }
     dash.loading = false;
     render();
@@ -518,7 +734,7 @@
     if (!chip.hidden) {
       const st = streakNow();
       chip.className = "streak-chip" + (st.todayDone ? " lit" : "") + (st.atRisk ? " risk" : "");
-      chip.innerHTML = `<span class="flame">${FLAME}</span><b>${st.current}</b>`;
+      chip.innerHTML = `<span class="flame">${FLAME}</span><b>${st.current}</b><span class="chip-lv">Lv ${levelNow().level}</span>`;
       chip.setAttribute("aria-label", `${st.current}-day streak. Open badges.`);
     }
     const v = view.name;
@@ -539,7 +755,8 @@
       v === "card" ? viewCard() :
       v === "session" ? viewSession() :
       v === "done" ? viewDone() :
-      v === "badges" ? viewBadges() : "";
+      v === "badges" ? viewBadges() :
+      v === "boss" ? viewBoss() : "";
     if (v === "home") window.Art.placeMarkers($app);
   }
 
@@ -558,6 +775,16 @@
       else { dash.student = dash.card = null; }
     }
     if (act === "d-refresh") return loadDash();
+    if (act === "d-week-save") {
+      const w = { week: G.weekKey(Date.now()), focus: {}, goal: {} };
+      document.querySelectorAll(".wk-focus").forEach((el) => { if (el.value) w.focus[el.dataset.group] = el.value; });
+      document.querySelectorAll(".wk-goal").forEach((el) => { const n = parseInt(el.value, 10); if (n > 0) w.goal[el.dataset.group] = n; });
+      try { await Store.saveWeek(w); dash.week = w; dash.weekOpen = true; dash.weekSaved = true; toast("This week's settings saved."); }
+      catch (e) { toast("Could not save (" + (e.code || e.message) + ")."); }
+      render();
+      setTimeout(() => { dash.weekSaved = false; }, 3000);
+      return;
+    }
     if (act === "d-roster") {
       dash.rosterView = { loading: true };
       go({ name: "dash" });
@@ -609,7 +836,7 @@
       const t = topicById(view.topic);
       const card = t.cards.find((c) => c.id === view.card);
       const next = await rate(view.topic, view.card, rating, qcResult(card, view.face));
-      toast(rating === "again" ? "Saved. You'll see this again soon." : `Saved. Next review in ${next.interval === 1 ? "1 day" : next.interval + " days"}.`);
+      toast(`+${next.xp} XP · ` + (rating === "again" ? "you'll see this again soon." : `next review in ${next.interval === 1 ? "1 day" : next.interval + " days"}.`));
       const list = filteredCards(t, view.filter);
       const i = list.findIndex((c) => c.id === view.card);
       return go(list[i + 1] ? { name: "card", topic: t.id, card: list[i + 1].id, filter: view.filter } : { name: "topic", topic: t.id, filter: view.filter });
@@ -618,7 +845,9 @@
       const item = session.queue[session.i];
       const card = topicById(item.topic).cards.find((c) => c.id === item.card);
       const qcRight = qcResult(card, session.face);
-      await rate(item.topic, item.card, rating, qcRight);
+      const done = await rate(item.topic, item.card, rating, qcRight);
+      session.xp += done.xp;
+      toast(`+${done.xp} XP`);
       session.tally[rating]++;
       if (qcRight != null) { session.qc.total++; if (qcRight) session.qc.right++; }
       const key = item.topic + "/" + item.card;
@@ -637,10 +866,24 @@
   async function handle(act, el) {
     if (act === "home") {
       if (user.role === "teacher" && !progress[TOPICS[0].id]) await loadProgress();
-      return go({ name: "home" });
+      go({ name: "home" });
+      if (user.role === "student" && Date.now() - (handle.lastChal || 0) > 60000) {
+        handle.lastChal = Date.now();
+        loadWeekAndChallenge().then(() => { if (view.name === "home") render(); });
+      }
+      return;
     }
     if (act === "profile") return go({ name: "profile" });
     if (act === "badges") return go({ name: "badges" });
+    if (act === "boss-start") {
+      const t = topicById(el.dataset.topic);
+      if (!G.bossStatus(t, progress).unlocked) return;
+      boss = { unit: t.id, qs: G.bossQuestions(t, progress), i: 0, picked: null, score: 0, answers: [], done: null };
+      go({ name: "boss" });
+      return startBossQuestion();
+    }
+    if (act === "boss-pick") return bossAnswer(Number(el.dataset.i));
+    if (act === "boss-quit") { const u = boss.unit; boss = null; return go({ name: "topic", topic: u }); }
     if (act === "dash") { dash.student = dash.card = null; go({ name: "dash" }); return dash.data ? null : loadDash(); }
     if (act.startsWith("d-")) return handleDash(act, el);
     // the unit page's filters are kept while moving between it and its cards
@@ -702,6 +945,9 @@
     }
   });
 
+  // keep the teacher's "This week" panel open or closed across re-renders
+  document.addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("week-panel")) dash.weekOpen = e.target.open; }, true);
+
   // Swipe left / right on a card to go to the next / previous card (iPad and phone).
   let touch = null;
   document.addEventListener("touchstart", (e) => {
@@ -735,7 +981,9 @@
     if (!u) {
       // forget the previous person's data (shared iPads)
       Object.keys(progress).forEach((k) => delete progress[k]);
+      $("toast").hidden = true;
       profile = null; session = null; activity = {}; firstLoginAt = 0; welcomePending = false;
+      game = { xpTotal: 0, xpDays: {}, boss: {} }; week = { week: "", focus: {}, goal: {} }; challenge = {}; boss = null; stopBossTimer();
       Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null });
       loginError = err || "";
       return go({ name: "login" });
@@ -762,6 +1010,7 @@
       firstLoginAt = fl.at;
       welcomePending = fl.first;
     } catch (e) { firstLoginAt = Date.now(); }
+    if (profile) await loadWeekAndChallenge();
     go(profile ? { name: "home" } : { name: "profile" });
     if (profile) showWelcome();
   });
@@ -779,7 +1028,7 @@
     if (e.target.id !== "profile-form") return;
     e.preventDefault();
     const p = { class: $("p-class").value, classNo: parseInt($("p-no").value, 10) || 0 };
-    try { await Store.saveProfile(p); profile = p; go({ name: "home" }); showWelcome(); }
+    try { await Store.saveProfile(p); profile = p; await loadWeekAndChallenge(); go({ name: "home" }); showWelcome(); }
     catch (err) { toast("Could not save. Check your internet connection."); }
   });
 

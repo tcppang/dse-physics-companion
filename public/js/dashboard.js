@@ -30,7 +30,8 @@
       return {
         uid: u ? u.uid : "email:" + r.email, email: r.email, firstLogin: u ? u.firstLogin : 0, name: r.nameEn || r.email, nameZh: r.nameZh || "",
         class: r.group || r.class || "", homeroom: r.class || "", classNo: r.classNo || 0, studentId: r.studentId || "",
-        lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, activity: u ? u.activity || {} : {}, signedIn: !!u, onRoster: true
+        lastActive: u ? u.lastActive : 0, progress: u ? u.progress : {}, activity: u ? u.activity || {} : {}, signedIn: !!u, onRoster: true,
+        xpTotal: u ? u.xpTotal || 0 : 0, xpDays: u ? u.xpDays || {} : {}, boss: u ? u.boss || {} : {}
       };
     });
     Object.values(byEmail).forEach((u) => out.push({
@@ -132,6 +133,7 @@
   }
 
   // when the student first signed in (0 = never): a roster student who never signed in has no First login badge
+  const xpThisWeek = (st, now) => window.Game.weekDays(now).reduce((a, d) => a + ((st.xpDays || {})[d] || 0), 0);
   const signedInAt = (st) => (st.signedIn === false ? 0 : st.firstLogin || st.lastActive || 1);
   const FLAME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 2.2c.6 3.2-1.9 4.6-1.9 7.4 0 1.3.9 2.1 1.9 2.1 1.4 0 2.1-1.2 1.8-3.1 2.6 1.7 4.2 4.4 4.2 6.9A6.4 6.4 0 0 1 12 21.8a6.4 6.4 0 0 1-6.4-6.4c0-5.4 5.6-7.9 6.8-13.2z"/></svg>`;
 
@@ -144,7 +146,8 @@
     const rows = list.map((st) => ({
       st, c: studentStats(st, topic, now),
       streak: window.Streak.compute(st.activity, goal, now),
-      badges: window.Badges.evaluate(st.progress, st.activity, window.TOPICS, goal, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length
+      badges: window.Badges.evaluate(st.progress, st.activity, window.TOPICS, goal, now, { firstLogin: signedInAt(st), boss: st.boss }).filter((b) => b.earned).length,
+      lv: window.Game.level(st.xpTotal), xpWeek: xpThisWeek(st, now)
     }));
     const onStreak = rows.filter((r) => r.streak.current >= 3).length;
     const active = rows.filter((r) => r.c.last > now - WEEK).length;
@@ -162,6 +165,7 @@
       ${state.data.preview && state.data.rosterCount ? `<p class="sample-note">Preview mode: your student list is saved in this browser only. Once the app is connected to Firebase, upload it again from the live site.</p>` : ""}
       ${offList ? `<p class="sample-note">${offList} signed-in account${offList > 1 ? "s are" : " is"} not on the student list (group "Not on list").</p>` : ""}
       ${filters(state)}
+      ${weekPanel(state)}
       <section class="tiles" aria-label="Summary">
         ${tile(rows.length, "students", `${signedIn} signed in · ${active} active in the last 7 days`)}
         ${tile(avg + "%", "average cards mastered", `${topic.cards.length} cards in this topic`)}
@@ -176,6 +180,29 @@
 
     if (!rows.length) return head + `<p class="empty">No students match. Upload the student list, or students appear here after they sign in for the first time.</p>`;
     return head + (state.tab === "cards" ? cardsTab(list, topic) : studentsTab(rows, state));
+  }
+
+  function weekPanel(state) {
+    const cfg = window.APP_CONFIG;
+    const groups = [...new Set(state.data.students.map((s) => s.class).filter((g) => g && g !== "Not on list"))].sort();
+    if (!groups.length) return "";
+    const w = state.week || { focus: {}, goal: {} }, ch = state.challenge || {};
+    const from = new Date(window.Game.weekStart(Date.now())).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return `<details class="week-panel"${state.weekOpen ? " open" : ""}>
+      <summary><b>This week</b> (from Mon ${from}): focus units and class-challenge goals</summary>
+      <p class="foot">The focus unit becomes each group's second weekly quest ("Review 25 cards in …"). Leave it on Auto to let the app pick each student's weakest unit. The goal is the XP the whole group aims for together.</p>
+      <div class="scroll"><table class="dtable">
+        <thead><tr><th>Group</th><th>Focus unit</th><th class="n">XP goal</th><th class="w-bar">This week so far</th></tr></thead>
+        <tbody>${groups.map((g, i) => {
+          const goal = (w.goal || {})[g] || cfg.classGoal, xp = (ch[g] || {}).xp || 0;
+          return `<tr><td><b>${esc(g)}</b></td>
+            <td><select id="wk-focus-${i}" data-group="${esc(g)}" class="wk-focus"><option value="">Auto (weakest unit)</option>
+              ${window.TOPICS.map((t) => `<option value="${t.id}"${(w.focus || {})[g] === t.id ? " selected" : ""}>${t.title}</option>`).join("")}</select></td>
+            <td class="n"><input id="wk-goal-${i}" data-group="${esc(g)}" class="wk-goal" type="number" min="100" step="100" inputmode="numeric" value="${goal}"></td>
+            <td class="w-bar"><div class="mbar"><div class="bar"><i class="m" style="width:${Math.min(100, (100 * xp) / goal).toFixed(1)}%"></i></div><span>${xp.toLocaleString("en")} XP</span></div></td></tr>`;
+        }).join("")}</tbody></table></div>
+      <div class="row"><button class="btn" data-act="d-week-save" type="button">Save this week's settings</button>${state.weekSaved ? `<span class="ok">Saved.</span>` : ""}</div>
+    </details>`;
   }
 
   function cardsTab(list, topic) {
@@ -206,15 +233,15 @@
       name: (r) => (r.st.name || "").toLowerCase(),
       mastered: (r) => r.c.mastered, learning: (r) => r.c.learning, overdue: (r) => r.c.overdue,
       ratings7: (r) => r.c.ratings7, last: (r) => r.c.last,
-      streak: (r) => r.streak.current * 1000 + r.streak.best, badges: (r) => r.badges
+      streak: (r) => r.streak.current * 1000 + r.streak.best, badges: (r) => r.badges, level: (r) => r.st.xpTotal || 0
     }[key];
     rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
     const th = (k, label, cls = "") => `<th class="${cls}"><button class="sort${key === k ? " on" : ""}" data-act="d-sort" data-key="${k}" type="button">${label}${key === k ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>`;
     return `<section class="dash-sec">
       <p class="foot">"Learning" = cards the student last rated Again or Not sure. "Overdue" = reviews they have not done. Streak in red = it ends unless they study today. Tap a student for card-by-card detail.</p>
       <div class="scroll"><table class="dtable">
-        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("streak", "Streak", "n")}${th("badges", "Badges", "n")}${th("last", "Last active")}</tr></thead>
-        <tbody>${rows.map(({ st, c, streak, badges }) => `
+        <thead><tr>${th("class", "Group")}${th("name", "Name")}${th("mastered", "Mastered", "w-bar")}${th("learning", "Learning", "n")}${th("overdue", "Overdue", "n")}${th("ratings7", "Ratings (7 days)", "n")}${th("level", "Level", "n")}${th("streak", "Streak", "n")}${th("badges", "Badges", "n")}${th("last", "Last active")}</tr></thead>
+        <tbody>${rows.map(({ st, c, streak, badges, lv, xpWeek }) => `
           <tr class="click" data-act="d-student" data-uid="${esc(st.uid)}" tabindex="0">
             <td class="nowrap">${esc(st.class || "–")}<small>${esc(st.homeroom)}${st.classNo ? " (" + st.classNo + ")" : ""}</small></td>
             <td><b>${esc(st.name)}</b> ${esc(st.nameZh)}<small>${esc(st.email)}</small></td>
@@ -222,6 +249,7 @@
             <td class="n ${c.learning >= 5 ? "warn" : ""}">${c.learning}</td>
             <td class="n ${c.overdue >= 5 ? "warn" : ""}">${c.overdue}</td>
             <td class="n">${c.ratings7}</td>
+            <td class="n" title="${(st.xpTotal || 0).toLocaleString("en")} XP in total · ${xpWeek} XP this week">${st.signedIn === false ? "–" : lv.level}</td>
             <td class="n${streak.atRisk ? " warn" : ""}" title="best ${streak.best}">${streak.current ? `<span class="flame sm${streak.todayDone ? " lit" : ""}">${FLAME}</span>${streak.current}` : "–"}</td>
             <td class="n">${badges}</td>
             <td class="nowrap ${c.last < Date.now() - WEEK ? "warn" : ""}">${st.signedIn === false ? "Not signed in" : ago(c.last, Date.now())}</td>
@@ -244,8 +272,10 @@
       <p class="foot">${esc(st.email)}${st.studentId ? " · " + esc(st.studentId) : ""} · ${st.signedIn === false ? "has not signed in yet" : "last active " + ago(c.last, now).toLowerCase()}</p>
       <section class="tiles">
         ${(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
-          const nb = window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length;
-          return tile(sk.current + " day" + (sk.current === 1 ? "" : "s"), "current streak", `best ${sk.best} · ${nb} badges`); })()}
+          const nb = window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st), boss: st.boss }).filter((b) => b.earned).length;
+          const lv = window.Game.level(st.xpTotal); const bw = Object.values(st.boss || {}).filter((b) => b && b.wonAt).length;
+          return tile("Level " + lv.level, lv.title, `${(st.xpTotal || 0).toLocaleString("en")} XP · ${xpThisWeek(st, now)} this week · ${bw} boss${bw === 1 ? "" : "es"} beaten`)
+            + tile(sk.current + " day" + (sk.current === 1 ? "" : "s"), "current streak", `best ${sk.best} · ${nb} badges`); })()}
         ${tile(c.mastered + "/" + c.total, "cards mastered")}
         ${tile(c.learning, "cards still learning", "last rated Again or Not sure")}
         ${tile(c.overdue, "reviews overdue")}
@@ -410,14 +440,15 @@
     const topic = scopeOf(state);
     const now = Date.now();
     const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Streak", "Best streak", "Badges", "Last active",
+    const head = ["Group", "Class", "No", "English name", "Chinese name", "Student ID", "Email", "Signed in", "Mastered", "Reviewing", "Learning", "Not started", "Overdue", "Ratings last 7 days", "Streak", "Best streak", "Badges", "Level", "XP total", "XP this week", "Bosses beaten", "Last active",
       ...topic.cards.map((c) => c.id)];
     const rows = filtered(state).map((st) => {
       const c = studentStats(st, topic, now);
       const cards = (st.progress || {})[topic.id] || {};
       return [st.class, st.homeroom || "", st.classNo || "", st.name, st.nameZh || "", st.studentId || "", st.email, st.signedIn === false ? "No" : "Yes", c.mastered, c.reviewing, c.learning, c.new, c.overdue, c.ratings7,
         ...(() => { const g = (window.APP_CONFIG && window.APP_CONFIG.dailyGoal) || 5; const sk = window.Streak.compute(st.activity, g, now);
-          return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st) }).filter((b) => b.earned).length]; })(),
+          return [sk.current, sk.best, window.Badges.evaluate(st.progress, st.activity, window.TOPICS, g, now, { firstLogin: signedInAt(st), boss: st.boss }).filter((b) => b.earned).length,
+            window.Game.level(st.xpTotal).level, st.xpTotal || 0, xpThisWeek(st, now), Object.values(st.boss || {}).filter((b) => b && b.wonAt).length]; })(),
         c.last ? new Date(c.last).toISOString().slice(0, 10) : "",
         ...topic.cards.map((card) => (cards[card.id] ? RATING_LABEL[cards[card.id].lastRating] : ""))];
     });

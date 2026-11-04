@@ -13,6 +13,14 @@
       return (h % 7) * 0.06;
     };
     const students = [];
+    // made-up XP (about 13 per review) and boss wins for strong students
+    const sampleXP = (activity, progress, ability) => {
+      const xpDays = {};
+      Object.entries(activity).forEach(([d, n]) => { xpDays[d] = n * 13; });
+      const xpTotal = Object.values(xpDays).reduce((a, b) => a + b, 0);
+      const boss = ability > 0.8 ? { heat: { best: 9, tries: 2, wonAt: now - 2 * S.DAY } } : {};
+      return { xpTotal, xpDays, boss };
+    };
     // made-up recent daily activity so the streak column has something to show
     const streaky = (activity, ability, now) => {
       const days = Math.floor(ability * 14 * rnd());
@@ -52,7 +60,8 @@
       students.push({
         uid: "sample-" + i, name: "Sample student " + String(i + 1).padStart(2, "0"),
         email: "sample" + (i + 1) + "@example.edu.hk", class: groups[i % 2], classNo: Math.floor(i / 2) + 1,
-        lastActive: last, progress, activity: streaky(activity, ability, now)
+        lastActive: last, progress, activity: streaky(activity, ability, now),
+        ...sampleXP(activity, progress, ability)
       });
     }
     // Two students who signed in but never rated anything

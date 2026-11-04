@@ -37,6 +37,8 @@
     "first-login": `<path d="M10 43V7h20v36" ${SW} stroke-width="2.5"/><path d="M10 7l14 4v34l-14-2z" fill="currentColor" opacity=".85"/>
       <circle cx="20" cy="27" r="1.8" fill="var(--surface)"/>
       <path d="M38 6v8M34 10h8M41 22v6M38 25h6M33 33v4M31 35h4" ${SW} stroke-width="2.2"/>`,
+    boss: `<path d="M6 36l-2-22 11 9 9-15 9 15 11-9-2 22z" fill="currentColor"/><rect x="6" y="38" width="36" height="5" rx="2" fill="currentColor"/>
+      <circle cx="24" cy="27" r="3.2" fill="var(--surface)"/><circle cx="13" cy="29" r="2.2" fill="var(--surface)"/><circle cx="35" cy="29" r="2.2" fill="var(--surface)"/>`,
     flag: `<path d="M12 44V5" ${SW}/><path d="M13 6h24l-6 8 6 8H13z" fill="currentColor"/>`
   };
 
@@ -46,8 +48,8 @@
 
   // Medal: coloured ring, picture in the middle, optional number tag at the bottom.
   function medal(b, size = 64) {
-    const pic = b.id.startsWith("unit-") ? b.id.slice(5) : ["explorer", "comeback", "first-login"].includes(b.id) ? b.id : b.cat;
-    const unitCls = b.id.startsWith("unit-") ? " u-" + pic : "";
+    const pic = b.id.startsWith("unit-") ? b.id.slice(5) : b.id.startsWith("boss-") ? "boss" : ["explorer", "comeback", "first-login"].includes(b.id) ? b.id : b.cat;
+    const unitCls = b.id.startsWith("unit-") ? " u-" + pic : b.id.startsWith("boss-") ? " u-" + b.id.slice(5) : "";
     const tag = { "★": "ALL", "✓": "", "f": "", "↺": "" }[b.glyph] ?? b.glyph;
     const fullTag = b.id === "formula-all" ? "ALL" : b.id.startsWith("qc-") || b.id.startsWith("formula-") ? String(b.goal) : tag;
     const tw = Math.max(18, fullTag.length * 7.5 + 10);

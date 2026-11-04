@@ -45,5 +45,11 @@ window.APP_CONFIG = {
   newCardsPerSession: 10,
 
   // Streak: cards a student must review in a day for it to count
-  dailyGoal: 5
+  dailyGoal: 5,
+
+  // Class challenge: default weekly XP goal per group (teachers can change it each week on the dashboard)
+  classGoal: 4000,
+
+  // Boss battles unlock when this share of a unit's cards is mastered
+  bossUnlock: 0.6
 };

@@ -555,3 +555,81 @@ button { -webkit-user-select: none; user-select: none; }
 }
 @media (hover: hover) { .j-stop:hover .j-bg { stroke: var(--u); stroke-width: 3; } }
 .medal.c-start { --c: var(--good); }
+
+/* ---------- Level / XP ---------- */
+.hero-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 720px) { .hero-row { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: stretch; } }
+.player-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; display: flex; gap: 16px; align-items: center; }
+.lv-ring { --p: 0; flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); }
+.lv-ring b { width: 60px; height: 60px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font: 800 1.8rem/1 var(--f-display); color: var(--accent); }
+.pl-text { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.pl-title { font: 800 1.35rem/1.1 var(--f-display); }
+.pl-text .foot { margin: 0; font-size: 0.82rem; }
+.goalbar.xp i { background: var(--accent); }
+.goalbar.xp { max-width: none; }
+.chip-lv { font: 500 0.75rem/1 var(--f-mono); color: var(--muted); margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--line); }
+.cel-xp { font: 800 1.1rem/1 var(--f-display); color: var(--accent); }
+.lv-big { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font: 800 3rem/1 var(--f-display); }
+.cel-icon { color: var(--cold); }
+
+/* ---------- Quests ---------- */
+.quest-card, .challenge-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 10px; }
+.quest-card .foot, .challenge-card .foot { margin: 0; }
+.quests { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.quest { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--bg); }
+.quest.done { background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.q-tick { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; color: var(--on-accent); }
+.quest.done .q-tick { background: var(--good); border-color: var(--good); }
+.q-body { display: grid; gap: 3px; min-width: 0; }
+.q-body > span { color: var(--muted); font-size: 0.88rem; }
+.q-bar { display: flex; align-items: center; gap: 8px; }
+.q-bar .goalbar { flex: 1; }
+.q-bar small { font: 500 0.78rem/1 var(--f-mono); color: var(--muted); white-space: nowrap; }
+.quest.done .goalbar.small i { background: var(--good); }
+.q-xp { font: 800 0.9rem/1 var(--f-display); color: var(--accent); white-space: nowrap; }
+
+/* ---------- Class challenge ---------- */
+.chal-main { display: flex; align-items: center; gap: 12px; }
+.goalbar.big { height: 18px; max-width: none; flex: 1; }
+.goalbar.big i { background: var(--good); }
+.chal-main b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.race { display: grid; gap: 6px; }
+.race-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 10px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.race-row.mine { color: var(--ink); font-weight: 700; }
+.race-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.race-bar i { display: block; height: 100%; background: var(--muted); border-radius: 999px; }
+.race-row.mine .race-bar i { background: var(--good); }
+.race-row b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Boss battles ---------- */
+.boss-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 2px solid var(--u); border-radius: var(--r); padding: 14px 16px; background: color-mix(in srgb, var(--u) 8%, var(--surface)); }
+.boss-card.locked { border-style: dashed; border-color: var(--line); background: var(--surface); }
+.boss-card.locked .boss-face { color: var(--muted); }
+.boss-face { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--surface); color: var(--u); border: 3px solid currentColor; flex: none; }
+.boss-face.big { width: 96px; height: 96px; }
+.boss-text { display: grid; gap: 4px; flex: 1; min-width: 200px; }
+.boss-text span { color: var(--muted); font-size: 0.9rem; }
+.boss-btn { background: var(--u); color: var(--on-accent); }
+.boss-arena { background: var(--surface); border: 2px solid var(--u); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; justify-items: stretch; }
+.boss-arena.won, .boss-arena.lost { justify-items: center; text-align: center; }
+.boss-arena.lost { border-color: var(--line); }
+.boss-head { display: flex; align-items: center; gap: 12px; }
+.boss-head > div { flex: 1; display: grid; gap: 4px; }
+.boss-score { font: 800 1rem/1 var(--f-display); color: var(--good); }
+.hearts { display: flex; gap: 4px; flex-wrap: wrap; }
+.hearts i { width: 16px; height: 16px; border-radius: 4px; background: var(--surface-2); transform: rotate(45deg) scale(0.8); }
+.hearts i.on { background: var(--again); }
+.boss-timer { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.boss-timer i { display: block; height: 100%; background: var(--u); border-radius: 999px; }
+.boss-secs { justify-self: end; margin-top: -8px; font: 500 0.8rem/1 var(--f-mono); color: var(--muted); }
+.boss-review { display: grid; gap: 6px; padding: 14px 16px; }
+.boss-review .btn-ghost { justify-self: start; }
+.boss-win { color: var(--u); }
+.week-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+.week-panel summary { cursor: pointer; padding: 4px 0; }
+.week-panel[open] { display: grid; gap: 10px; }
+.week-panel .foot { margin: 0; }
+.week-panel select, .week-panel input { font: 16px var(--f-body); border: 1px solid var(--line); border-radius: 8px; min-height: 40px; padding: 0 8px; background: var(--surface); color: var(--ink); }
+.week-panel input { width: 100px; text-align: right; }
+@media (max-width: 520px) { .quest { grid-template-columns: 28px minmax(0, 1fr); } .q-xp { grid-column: 2; } .race-row { grid-template-columns: 60px minmax(0, 1fr) 56px; } }

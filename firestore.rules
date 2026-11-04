@@ -51,6 +51,27 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // Class challenge: one total per group per week. Students may only ADD to their own group's
+    // total, by at most 300 XP and 1 review per write; only teachers can delete.
+    function validChallenge(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['group', 'week', 'xp', 'reviews'])
+        && d.group is string && d.week is string && d.xp is int && d.reviews is int
+        && id == d.week + '_' + d.group
+        && (isTeacher() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('class', '') == d.group);
+    }
+    match /challenge/{id} {
+      allow read: if isSignedInUser();
+      allow create: if isSignedInUser() && validChallenge(id)
+        && request.resource.data.xp >= 0 && request.resource.data.xp <= 300
+        && request.resource.data.reviews >= 0 && request.resource.data.reviews <= 1;
+      allow update: if isSignedInUser() && validChallenge(id)
+        && request.resource.data.group == resource.data.group && request.resource.data.week == resource.data.week
+        && request.resource.data.xp - resource.data.xp >= 0 && request.resource.data.xp - resource.data.xp <= 300
+        && request.resource.data.reviews - resource.data.reviews >= 0 && request.resource.data.reviews - resource.data.reviews <= 1;
+      allow delete: if isTeacher();
+    }
+
     // Lets the dashboard load every student's progress in one query.
     match /{path=**}/progress/{topicId} {
       allow read: if isTeacher();

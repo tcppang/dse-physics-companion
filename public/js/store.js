@@ -7,6 +7,9 @@
 //   users/{uid}/progress/{topicId} { cards: { cardId: srs state }, updated }
 //   roster/{email}                 { email, nameEn, nameZh, group, form, class, classNo, studentId }  (teacher uploads)
 //   settings/roster                { count, updated }  tells students whether a list exists
+//   settings/week                  { week, focus: { group: unitId }, goal: { group: xp } }  teacher's weekly settings
+//   challenge/{week}_{group}       { week, group, xp, reviews }  class-challenge totals (each student adds their own XP)
+//   users/{uid} also holds         xpTotal, xpDays: { day: xp }, boss: { unitId: { best, wonAt, tries } }
 (function () {
   const cfg = window.APP_CONFIG;
   const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -29,6 +32,9 @@
     const ROSTER_KEY = "dsepc-preview-roster";
     const ACT_KEY = "dsepc-preview-activity";
     const FIRST_KEY = "dsepc-preview-first-login";
+    const GAME_KEY = "dsepc-preview-game";
+    const WEEK_KEY = "dsepc-preview-week";
+    const CHAL_KEY = "dsepc-preview-challenge";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -64,6 +70,46 @@
         await f.setDoc(f.doc(db, "users", user.uid), { firstLogin: f.serverTimestamp() }, { merge: true });
         return { at: Date.now(), first: true };
       },
+      async loadGame() {
+        const { db, f } = await load();
+        const d = (await f.getDoc(f.doc(db, "users", user.uid))).data() || {};
+        const boss = {};
+        Object.entries(d.boss || {}).forEach(([u, b]) => { boss[u] = { ...b, wonAt: toMs(b.wonAt) }; });
+        return { xpTotal: d.xpTotal || 0, xpDays: d.xpDays || {}, boss };
+      },
+      // XP for this student, and the same XP added to their group's class-challenge total.
+      async addXP(amount, { day, week, group, reviews = 0 }) {
+        const { db, f } = await load();
+        const jobs = [f.setDoc(f.doc(db, "users", user.uid), { xpTotal: f.increment(amount), xpDays: { [day]: f.increment(amount) } }, { merge: true })];
+        if (group) jobs.push(f.setDoc(f.doc(db, "challenge", week + "_" + group), { week, group, xp: f.increment(amount), reviews: f.increment(reviews) }, { merge: true }));
+        await Promise.all(jobs);
+      },
+      async saveBoss(unit, result) {
+        const { db, f } = await load();
+        const cur = ((await f.getDoc(f.doc(db, "users", user.uid))).data() || {}).boss || {};
+        const b = cur[unit] || {};
+        await f.setDoc(f.doc(db, "users", user.uid), { boss: { [unit]: {
+          best: Math.max(b.best || 0, result.score), tries: f.increment(1), last: f.serverTimestamp(),
+          ...(result.won && !b.wonAt ? { wonAt: f.serverTimestamp() } : {})
+        } } }, { merge: true });
+      },
+      async loadWeek(week) {
+        const { db, f } = await load();
+        const snap = await f.getDoc(f.doc(db, "settings", "week"));
+        const w = snap.exists() ? snap.data() : null;
+        return w && w.week === week ? { week, focus: w.focus || {}, goal: w.goal || {} } : { week, focus: {}, goal: {} };
+      },
+      async saveWeek(w) {
+        const { db, f } = await load();
+        await f.setDoc(f.doc(db, "settings", "week"), { week: w.week, focus: w.focus, goal: w.goal, updated: f.serverTimestamp() });
+      },
+      async loadChallenge(week) {
+        const { db, f } = await load();
+        const snap = await f.getDocs(f.query(f.collection(db, "challenge"), f.where("week", "==", week)));
+        const out = {};
+        snap.forEach((d) => { const x = d.data(); out[x.group] = x; });
+        return out;
+      },
       async loadActivity() {
         const { db, f } = await load();
         const snap = await f.getDoc(f.doc(db, "users", user.uid));
@@ -77,6 +123,38 @@
       async getRosterEntry() { return { entry: null, rosterExists: false }; },
       async loadRoster() { return roster; },
       async loadActivity() { return { ...activity }; },
+      async loadGame() { return read(GAME_KEY, { xpTotal: 0, xpDays: {}, boss: {} }); },
+      async addXP(amount, { day, week, group, reviews = 0 }) {
+        const g = read(GAME_KEY, { xpTotal: 0, xpDays: {}, boss: {} });
+        g.xpTotal += amount; g.xpDays[day] = (g.xpDays[day] || 0) + amount; write(GAME_KEY, g);
+        if (group) {
+          const c = read(CHAL_KEY, {});
+          const k = week + "_" + group;
+          c[k] = { week, group, xp: ((c[k] || {}).xp || 0) + amount, reviews: ((c[k] || {}).reviews || 0) + reviews };
+          write(CHAL_KEY, c);
+        }
+      },
+      async saveBoss(unit, result) {
+        const g = read(GAME_KEY, { xpTotal: 0, xpDays: {}, boss: {} });
+        const b = g.boss[unit] || { best: 0, tries: 0 };
+        g.boss[unit] = { best: Math.max(b.best || 0, result.score), tries: (b.tries || 0) + 1, wonAt: b.wonAt || (result.won ? Date.now() : 0), last: Date.now() };
+        write(GAME_KEY, g);
+      },
+      async loadWeek(week) { const w = read(WEEK_KEY, null); return w && w.week === week ? w : { week, focus: {}, goal: {} }; },
+      async saveWeek(w) { write(WEEK_KEY, w); },
+      // Preview: the other groups' totals are made up so the race has something to show.
+      async loadChallenge(week, groups) {
+        const c = read(CHAL_KEY, {});
+        const out = {};
+        (groups || []).forEach((g, i) => {
+          let h = 0; for (const ch of week + g) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+          out[g] = { group: g, week, xp: 600 + (h % 2400), reviews: 40 + (h % 160), sample: true };
+        });
+        Object.values(c).filter((x) => x.week === week).forEach((x) => {
+          out[x.group] = { ...x, xp: x.xp + (out[x.group] ? out[x.group].xp : 0), reviews: x.reviews + (out[x.group] ? out[x.group].reviews : 0) };
+        });
+        return out;
+      },
       // { at: time of the first sign-in, first: true if that is right now }
       async firstLogin() {
         const at = read(FIRST_KEY, 0);
@@ -101,7 +179,8 @@
         students.push({
           uid: "preview", name: "Preview Student (this device)", email: "student@" + cfg.allowedDomain,
           class: (profile && profile.class) || "51-PHY", classNo: (profile && profile.classNo) || 0,
-          lastActive: updated, progress: data, activity, firstLogin: read(FIRST_KEY, 0)
+          lastActive: updated, progress: data, activity, firstLogin: read(FIRST_KEY, 0),
+          ...read(GAME_KEY, { xpTotal: 0, xpDays: {}, boss: {} })
         });
         return { students, roster, sample: !roster.length, preview: true };
       }
@@ -232,7 +311,8 @@
         users.forEach((d) => {
           const u = d.data();
           if (roleOf(u.email) === "teacher") return;
-          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), firstLogin: toMs(u.firstLogin) || toMs(u.lastActive), progress: {}, activity: u.activity || {} };
+          byUid[d.id] = { uid: d.id, name: u.name || u.email, email: u.email, class: u.class || "", classNo: u.classNo || 0, lastActive: toMs(u.lastActive), firstLogin: toMs(u.firstLogin) || toMs(u.lastActive), progress: {}, activity: u.activity || {},
+            xpTotal: u.xpTotal || 0, xpDays: u.xpDays || {}, boss: Object.fromEntries(Object.entries(u.boss || {}).map(([k, b]) => [k, { ...b, wonAt: toMs(b.wonAt) }])) };
         });
         progress.forEach((d) => {
           const uid = d.ref.parent.parent.id;

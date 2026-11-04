@@ -57,6 +57,35 @@ Keep the Excel file itself private. Don't put it in the `public` folder.
 
 The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 
+## XP, levels, quests, class challenge and boss battles
+
+**XP and levels**
+- **XP:** each review gives 10 XP, +5 if the quick check was right, and +5 if the card was due (rewarding spaced review over cramming). Bonuses: +20 for the daily goal, +50 per weekly quest, +100 for a boss's first defeat.
+- **Levels:** level *n* needs 50·n·(n−1) XP (Level 2: 100, Level 5: 1,000, Level 10: 4,500, Level 20: 19,000). The titles are Newcomer, Lab Assistant (3), Experimenter (5), Researcher (8), Lecturer (11), Professor (15) and Nobel Laureate (20).
+- **Where it shows:** the top bar shows the level, the home page has a level ring and XP bar, and each review shows "+15 XP".
+
+**Weekly quests** (Monday to Sunday, 3 each week, +50 XP each)
+1. Reach the daily goal on 4 days.
+2. Review 25 cards in a **focus unit**. The teacher can set this for each group on the dashboard under **This week**; on Auto, it's the student's weakest started unit.
+3. A rotating one: 15 quick checks right, master 5 new cards, 10 formula cards, a 5-day streak, or defeat a boss.
+
+**Class challenge**
+- Each group shares one weekly XP goal (default 4,000, set per group under **This week** on the dashboard).
+- Students see their group's bar and a friendly race against the other group in the same form. Only group totals are shown; no student rankings.
+- A pop-up celebrates when a student's XP pushes the group past the goal.
+
+**Boss battles** (one per unit)
+- **Unlocking:** a boss unlocks at 60% of the unit mastered (`bossUnlock` in `config.js`).
+- **The battle:** 10 of the unit's quick checks, 20 seconds each. Each correct answer takes a heart off the boss, and 8 right defeats it.
+- **Rewards:** the first win gives +100 XP and a crown badge.
+- **Learning:** after every battle, the wrong answers are listed with their explanations and a link to the card.
+
+**For teachers:**
+- The dashboard has a **Level** column, and each student's page shows level, XP, XP this week and bosses beaten. The CSV adds level, XP total, XP this week and bosses beaten.
+- The **This week** panel sets the focus unit and XP goal per group, and shows each group's progress.
+
+**Storage:** XP (`xpTotal`, `xpDays`) and boss results are kept on each student's user record; the week's settings in `settings/week`; class totals in `challenge/{week}_{group}`. The database rules only let a student *add* to their own group's total (at most 300 XP per write). `tests/rules.test.js` checks this against the Firestore emulator.
+
 ## Streaks and badges
 
 **Streak.** A day counts when a student reviews at least **5 cards** (`dailyGoal` in `config.js`). Reviewing cards counts, not just logging in, so a streak always means some studying. Days follow the iPad's local time.
@@ -65,7 +94,7 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 - **Streak savers:** every 7 days in a row earns one (keep up to 2). A saver is used automatically on a missed day, so one sick day doesn't wipe out a month.
 - A pop-up celebrates reaching the daily goal.
 
-**Badges (30).**
+**Badges (35).**
 
 | Group | Badges |
 |---|---|
@@ -76,6 +105,7 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 | Formulas | 5, 20, all formula cards mastered |
 | Quick checks | 10, 50, 200 right |
 | Effort | 50, 250, 1000 reviews |
+| Boss battles | one crown per unit |
 | Special | Explorer (tried every unit), Comeback (back after 7+ days away) |
 
 **Artwork.**
@@ -201,6 +231,8 @@ test-srs.js, test-streak.js, test-badges.js   tests: node test-srs.js (etc.)
 public/js/streak.js                daily streak and streak savers
 public/js/badges.js                the 30 badges
 public/js/art.js                   unit icons, badge artwork, journey map
+public/js/game.js                  XP, levels, weekly quests, boss battles
+tests/rules.test.js                database rules test (Firestore emulator)
 ```
 
 ## Next steps (planned)
