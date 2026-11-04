@@ -3,7 +3,7 @@
   const S = window.SRS;
   const Store = window.Store;
   const TOPICS = window.TOPICS;
-  const COMING_SOON = ["Wave Motion", "Radioactivity and Nuclear Energy"];
+  const COMING_SOON = ["Radioactivity and Nuclear Energy"];
   const RATING_LABEL = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
   const STATUS_LABEL = { new: "New", learning: "Learning", reviewing: "Reviewing", mastered: "Mastered" };
   const KIND_LABEL = { formula: "Formula card", concept: "Question" };

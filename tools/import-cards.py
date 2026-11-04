@@ -1,6 +1,7 @@
 """Convert an exported cards.json (hkdse-physics-flashcards) into public/js/content/cards.js.
 
-Usage: python3 -I tools/import-cards.py path/to/cards.json
+Usage: python3 -I tools/import-cards.py content-src/cards.json content-src/wave-cards.json
+(any number of files in the cards.json format; cards are merged by unit)
 
 Every card is checked; plain text is HTML-escaped, formula HTML may only use
 <span class="frac">, <span>, <sub>, <sup>, <br>, and SVGs may not contain
@@ -19,6 +20,8 @@ UNITS = [
      "Temperature, internal energy, specific heat capacity, change of state, heat transfer and gases."),
     ("mech", "Mechanics", "Compulsory part · Topic II",
      "Motion, forces, moments, work and energy, momentum, projectiles, circular motion and gravitation."),
+    ("wave", "Wave Motion", "Compulsory part · Topic III",
+     "Wave properties, reflection, refraction, diffraction, interference, stationary waves, light, lenses and sound."),
     ("em", "Electricity and Magnetism", "Compulsory part · Topic IV",
      "Electrostatics, circuits, domestic electricity, magnetism, induction, a.c. and transformers."),
 ]
@@ -112,8 +115,9 @@ def convert(cards):
 
 
 def main():
-    src = pathlib.Path(sys.argv[1])
-    cards = json.loads(src.read_text(encoding="utf-8"))
+    cards = []
+    for arg in sys.argv[1:]:
+        cards += json.loads(pathlib.Path(arg).read_text(encoding="utf-8"))
     topics = convert(cards)
     dest = pathlib.Path(__file__).resolve().parent.parent / "public/js/content/cards.js"
     body = json.dumps(topics, ensure_ascii=False, separators=(",", ":"))
