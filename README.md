@@ -57,6 +57,19 @@ Keep the Excel file itself private. Don't put it in the `public` folder.
 
 The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 
+### Student view (for teachers)
+
+Tap **Student view** in the top bar to use the app exactly as a student sees it: Today, Learn, Review, Goals,
+Badges, boss battles and amendments. A yellow bar at the top shows you are in the student view.
+
+- **Practice only.** Your answers, streak, XP and badges in the student view are kept on that device only
+  (browser storage). Nothing is written to Firestore, so no student's record, the amendments queue or any
+  class's challenge total changes, and you never appear on the dashboard.
+- **Real class settings.** It reads this week's focus units and the class-challenge totals, so the Goals tab
+  looks as it does for students. You pick which group's challenge to see the first time.
+- **Start again** clears your practice data on that device. **Back to teacher view** returns to the dashboard.
+- Signing out also leaves the student view.
+
 ## XP, levels, quests, class challenge and boss battles
 
 **XP and levels**

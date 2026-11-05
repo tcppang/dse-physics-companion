@@ -27,17 +27,20 @@
   const toMs = (ts) => (ts && ts.toMillis ? ts.toMillis() : typeof ts === "number" ? ts : 0);
 
   // ---------- Preview mode ----------
-  function localStore() {
-    const KEY = "dsepc-progress-v1";
-    const USER_KEY = "dsepc-preview-user";
-    const PROFILE_KEY = "dsepc-preview-profile";
-    const ROSTER_KEY = "dsepc-preview-roster";
-    const ACT_KEY = "dsepc-preview-activity";
-    const FIRST_KEY = "dsepc-preview-first-login";
-    const GAME_KEY = "dsepc-preview-game";
-    const WEEK_KEY = "dsepc-preview-week";
-    const CHAL_KEY = "dsepc-preview-challenge";
-    const AMEND_KEY = "dsepc-preview-amendments";
+  // ns: prefix for the localStorage keys. The default keeps the keys preview mode has always used;
+  // the teacher's student view uses its own prefix so its practice data stays separate.
+  function localStore(ns) {
+    const KEY = ns ? ns + "-progress" : "dsepc-progress-v1";
+    const P = ns || "dsepc-preview";
+    const USER_KEY = P + "-user";
+    const PROFILE_KEY = P + "-profile";
+    const ROSTER_KEY = P + "-roster";
+    const ACT_KEY = P + "-activity";
+    const FIRST_KEY = P + "-first-login";
+    const GAME_KEY = P + "-game";
+    const WEEK_KEY = P + "-week";
+    const CHAL_KEY = P + "-challenge";
+    const AMEND_KEY = P + "-amendments";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -387,4 +390,21 @@
   }
 
   window.Store = cfg.firebase ? firebaseStore() : localStore();
+
+  // Student view for teachers: the student screens backed by practice storage on this device only.
+  // Nothing is written to Firestore, so no student record, amendment queue or class challenge changes.
+  // The teacher's real weekly settings and class-challenge totals are read (read-only) so the screens look real.
+  window.MockStore = function (teacherUid) {
+    const ns = "dsepc-mock-" + String(teacherUid || "teacher").replace(/[^A-Za-z0-9_-]/g, "");
+    const s = localStore(ns);
+    const real = window.Store;
+    s.mode = "mock";
+    s.loadWeek = (week) => real.loadWeek(week);
+    s.loadChallenge = (week, groups) => real.loadChallenge(week, groups);
+    s.loadRoster = async () => [];
+    s.clear = () => {
+      try { Object.keys(localStorage).filter((k) => k.startsWith(ns + "-")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ }
+    };
+    return s;
+  };
 })();

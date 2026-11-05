@@ -1,7 +1,9 @@
 (function () {
   const cfg = window.APP_CONFIG;
   const S = window.SRS;
-  const Store = window.Store;
+  const RealStore = window.Store;
+  let Store = RealStore;          // swapped for a practice store while a teacher uses the student view
+  let realUser = null;            // the signed-in teacher while in the student view (null otherwise)
   const TOPICS = window.TOPICS;
   const COMING_SOON = [];
   // Scheduler ratings, set from the answer group (SRS.GROUP_RATING). "easy" only appears in older saved data.
@@ -131,7 +133,8 @@
   async function giveXP(amount, reviews = 0) {
     const now = Date.now(), day = window.Streak.dayKey(now);
     game = { ...game, xpTotal: game.xpTotal + amount, xpDays: { ...game.xpDays, [day]: (game.xpDays[day] || 0) + amount } };
-    const g = myGroup(), wk = G.weekKey(now);
+    // the teacher's student view never adds to a real class's challenge
+    const g = user && user.mock ? "" : myGroup(), wk = G.weekKey(now);
     if (g) {
       const goal = (week.goal || {})[g] || cfg.classGoal, was = (challenge[g] || {}).xp || 0;
       challenge = { ...challenge, [g]: { ...(challenge[g] || {}), group: g, week: wk, xp: was + amount, reviews: ((challenge[g] || {}).reviews || 0) + reviews } };
@@ -907,15 +910,15 @@
     return `<section class="login">
       <div class="eyebrow">One-time setup</div>
       <h1>Which physics group are you in?</h1>
-      <p>Your teacher uses this to see how your class is doing.</p>
+      <p>${user && user.mock ? "Students see this once, the first time they sign in (unless they are on the student list). Pick the group whose class challenge you want to see." : "Your teacher uses this to see how your class is doing."}</p>
       <form id="profile-form" class="profile-form">
         <label class="field"><span>Physics group</span>
           <select id="p-class" required>
             <option value="">Choose…</option>
             ${cfg.classes.map((c) => `<option${p.class === c ? " selected" : ""}>${c}</option>`).join("")}
           </select></label>
-        <label class="field"><span>Class number</span>
-          <input id="p-no" type="number" inputmode="numeric" min="1" max="45" required value="${p.classNo || ""}"></label>
+        ${user && user.mock ? "" : `<label class="field"><span>Class number</span>
+          <input id="p-no" type="number" inputmode="numeric" min="1" max="45" required value="${p.classNo || ""}"></label>`}
         <button class="btn" type="submit">Save and continue</button>
       </form>
     </section>`;
@@ -972,7 +975,15 @@
   function render() {
     $("topbar").hidden = !user;
     $("teacher-nav").hidden = !(user && user.role === "teacher");
-    document.querySelectorAll("#teacher-nav [data-act]").forEach((b) => b.classList.toggle("on", (b.dataset.act === "dash") === (view.name === "dash")));
+    document.querySelectorAll("#teacher-nav [data-act]").forEach((b) => b.classList.toggle("on", b.dataset.act === "dash" ? view.name === "dash" : b.dataset.act === "home" && view.name !== "dash"));
+    const mb = $("mock-banner");
+    mb.hidden = !realUser;
+    if (realUser && !mb.dataset.ready) {
+      mb.dataset.ready = "1";
+      mb.innerHTML = `<span class="mock-text"><b>Student view</b> · You see the app as a student does. Your answers are practice only: kept on this device, not in any student's record or the class challenge.</span>
+        <span class="mock-acts"><button class="btn-ghost" data-act="student-view-reset" type="button">Start again</button>
+        <button class="btn mock-exit" data-act="student-view-exit" type="button">Back to teacher view</button></span>`;
+    }
     if (user) $("who-name").textContent = user.email;
     const chip = $("streak-chip");
     chip.hidden = !user || user.role === "teacher" || ["login", "profile", "not-listed", "loading"].includes(view.name);
@@ -1202,6 +1213,12 @@
     }
     if (act === "boss-pick") return bossAnswer(Number(el.dataset.i));
     if (act === "boss-quit") { const u = boss.unit; boss = null; return go({ name: "topic", topic: u }); }
+    if (act === "student-view") return enterStudentView();
+    if (act === "student-view-exit") return leaveStudentView();
+    if (act === "student-view-reset") {
+      if (!confirm("Start the student view again from zero? Your practice answers on this device are cleared. Students' data is not affected.")) return;
+      return enterStudentView({ reset: true });
+    }
     if (act === "dash") { dash.student = dash.card = null; go({ name: "dash" }); return dash.data ? null : loadDash(); }
     if (act.startsWith("d-")) return handleDash(act, el);
     // the unit page's filters are kept while moving between it and its cards
@@ -1287,7 +1304,7 @@
   }, { passive: true });
 
   $("brand").addEventListener("click", () => user && go({ name: "home" }));
-  $("signout").addEventListener("click", () => Store.signOut());
+  $("signout").addEventListener("click", () => RealStore.signOut());
 
   document.addEventListener("click", async (e) => {
     const btn = e.target.closest("#signin, #signin-teacher");
@@ -1300,29 +1317,21 @@
   // Each sign-in (or sign-out) gets a number. A slow step from an earlier account (e.g. on a shared iPad,
   // one student signs out and the next signs in at once) checks the number and stops if it is out of date.
   let signInSeq = 0;
-  Store.onUser(async (u, err) => {
-    const my = ++signInSeq;
-    const stale = () => my !== signInSeq;
-    user = u;
-    if (!u) {
-      // forget the previous person's data (shared iPads)
-      Object.keys(progress).forEach((k) => delete progress[k]);
-      $("toast").hidden = true;
-      profile = null; session = null; activity = {}; firstLoginAt = 0; welcomePending = false;
-      amendments = {};
-      game = { xpTotal: 0, xpDays: {}, boss: {} }; week = { week: "", focus: {}, goal: {} }; challenge = {}; boss = null; stopBossTimer();
-      Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null, amendFilter: "pending", tab: "cards", weekOpen: false });
-      loginError = err || "";
-      return go({ name: "login" });
-    }
-    go({ name: "loading" });
-    if (u.role === "teacher") {
-      go({ name: "dash" });
-      return loadDash(stale);
-    }
+  // Forget one person's learning data (on sign-out, and when a teacher enters or leaves the student view).
+  function clearLearner() {
+    Object.keys(progress).forEach((k) => delete progress[k]);
+    profile = null; session = null; activity = {}; firstLoginAt = 0; welcomePending = false;
+    amendments = {};
+    game = { xpTotal: 0, xpDays: {}, boss: {} }; week = { week: "", focus: {}, goal: {} }; challenge = {}; boss = null; stopBossTimer();
+  }
+
+  // The student side after sign-in. roster: false skips the student-list check (teacher's student view).
+  async function startStudent(stale, { roster: checkRoster = true } = {}) {
     let roster = { entry: null, rosterExists: false };
-    try { roster = await Store.getRosterEntry(); } catch (e) { /* offline: fall back to the saved profile */ }
-    if (stale()) return;
+    if (checkRoster) {
+      try { roster = await Store.getRosterEntry(); } catch (e) { /* offline: fall back to the saved profile */ }
+      if (stale()) return;
+    }
     if (roster.entry) {
       const r = roster.entry;
       profile = { class: r.group || r.class, homeroom: r.class || "", classNo: r.classNo || 0, fromRoster: true };
@@ -1345,6 +1354,56 @@
     if (stale()) return;
     go(profile ? { name: "home" } : { name: "profile" });
     if (profile) showWelcome();
+  }
+
+  // ---------- student view for teachers ----------
+  // The teacher sees exactly what a student sees. Answers are kept on this device only (practice data),
+  // so no student's record, the amendment queue or the class challenge is changed.
+  async function enterStudentView({ reset = false } = {}) {
+    const teacher = realUser || user;
+    if (!teacher || teacher.role !== "teacher") return;
+    const my = ++signInSeq;
+    const stale = () => my !== signInSeq;
+    go({ name: "loading" });     // leaves any open card first (a pending answer is saved to the old store)
+    realUser = teacher;
+    Store = window.MockStore(teacher.uid);
+    if (reset) { Store.clear(); Store = window.MockStore(teacher.uid); }
+    clearLearner();
+    user = { ...teacher, role: "student", mock: true };
+    go({ name: "loading" });
+    await startStudent(stale, { roster: false });
+  }
+  function leaveStudentView() {
+    if (!realUser) return;
+    ++signInSeq;
+    go({ name: "loading" });     // leaves any open card first (a pending practice answer is saved)
+    clearLearner();
+    user = realUser; realUser = null; Store = RealStore;
+    dash.student = dash.card = null;
+    go({ name: "dash" });
+    if (!dash.data) loadDash();
+  }
+
+  RealStore.onUser(async (u, err) => {
+    const my = ++signInSeq;
+    const stale = () => my !== signInSeq;
+    user = u;
+    realUser = null; Store = RealStore;
+    if (!u) {
+      // forget the previous person's data (shared iPads)
+      clearLearner();
+      $("toast").hidden = true;
+      Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null, amendFilter: "pending", tab: "cards", weekOpen: false });
+      loginError = err || "";
+      return go({ name: "login" });
+    }
+    go({ name: "loading" });
+    if (u.role === "teacher") {
+      clearLearner();
+      go({ name: "dash" });
+      return loadDash(stale);
+    }
+    await startStudent(stale);
   });
 
   // Welcome pop-up with the First login badge (once per student, the first time they open the app).
@@ -1359,7 +1418,7 @@
   document.addEventListener("submit", async (e) => {
     if (e.target.id !== "profile-form") return;
     e.preventDefault();
-    const p = { class: $("p-class").value, classNo: parseInt($("p-no").value, 10) || 0 };
+    const p = { class: $("p-class").value, classNo: $("p-no") ? parseInt($("p-no").value, 10) || 0 : 0 };
     try { await Store.saveProfile(p); profile = p; await loadWeekAndChallenge(); go({ name: "home" }); showWelcome(); }
     catch (err) { toast("Could not save. Check your internet connection."); }
   });

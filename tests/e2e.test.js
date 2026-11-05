@@ -98,6 +98,32 @@ const SP = process.argv[2], FBM = process.argv[3], XLSX = process.argv[4];
   const row = (await p.$$eval('tbody tr', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')))).find((t) => t.includes('TEST ONE')) || '';
   ok('student row shows progress, level and streak', /TEST ONE/.test(row) && !/Not signed in/.test(row), row.slice(0, 140));
   ok('Chinese name from the CSV kept', row.includes('測試'));
+
+  // ---- teacher's student view: the student screens, with nothing written to Firestore
+  const dbState = () => p.evaluate(async () => {
+    const { db, f } = window.__fbTest;
+    const all = async (c) => (await f.getDocs(f.collection(db, c))).docs.map((d) => d.id + ':' + JSON.stringify(d.data())).sort().join('|');
+    const me = window.__fbTest.auth.currentUser.uid;
+    const u = await f.getDoc(f.doc(db, 'users', me));
+    const prog = await f.getDocs(f.collection(db, 'users', me, 'progress'));
+    return { challenge: await all('challenge'), amendments: await all('amendments'), user: u.exists() ? JSON.stringify(u.data()) : '', progress: prog.size };
+  });
+  const before = await dbState();
+  await p.click('#teacher-nav [data-act=student-view]'); await p.waitForTimeout(1200);
+  ok('student view opens with the practice banner', await p.isVisible('#mock-banner') && !(await p.isVisible('#teacher-nav')));
+  if (await p.$('#profile-form')) { await p.selectOption('#p-class', '51-PHY'); await p.click('#profile-form .btn'); await p.waitForTimeout(1000); }
+  await closePops();
+  ok('student view shows the student home and tab bar', (await p.isVisible('#tabbar')) && !!(await p.$('[data-act=start-all]')));
+  await p.click('[data-act=start-all]'); await p.waitForTimeout(500);
+  for (let i = 0; i < 3; i++) {
+    const qc = await p.$('[data-act=qc]'); if (qc) await qc.click();
+    await p.click('[data-act=conf]'); await p.waitForTimeout(200); await p.click('[data-act=next]'); await p.waitForTimeout(400); await closePops();
+  }
+  await p.click('[data-act=student-view-exit]'); await p.waitForTimeout(1500);
+  ok('back to the teacher dashboard', (await p.innerText('main')).includes('Class dashboard') && !(await p.isVisible('#mock-banner')));
+  const after = await dbState();
+  ok('student view wrote nothing to Firestore', JSON.stringify(before) === JSON.stringify(after), JSON.stringify(before) === JSON.stringify(after) ? '' : JSON.stringify({ before, after }).slice(0, 400));
+  ok('practice answers kept on the device only', await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('dsepc-mock-') && k.endsWith('-progress'))));
   console.log(`\n${pass} passed, ${fail} failed`); console.log('page errors:', errs);
   await b.close();
   process.exit(fail || errs.length ? 1 : 0);

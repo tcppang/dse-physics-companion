@@ -27,6 +27,7 @@
     <nav class="role-nav" id="teacher-nav" aria-label="Teacher" hidden>
       <button data-act="dash" type="button">Dashboard</button>
       <button data-act="home" type="button">Notes</button>
+      <button data-act="student-view" type="button" title="See the app as a student (practice data, nothing saved to students' records)">Student view</button>
     </nav>
     <button class="streak-chip" id="streak-chip" data-act="badges" type="button" hidden aria-label="Your streak and badges"></button>
     <div class="who">
@@ -36,6 +37,7 @@
   </div>
 </header>
 <div class="preview-banner" id="preview-banner" hidden>Preview mode: progress is saved on this device only. Add your Firebase settings to turn on school Google sign-in.</div>
+<div class="mock-banner" id="mock-banner" role="status" hidden></div>
 <main id="app" class="wrap" aria-live="polite"></main>
 <nav class="tabbar" id="tabbar" aria-label="Main" hidden></nav>
 <div class="toast" id="toast" role="status" hidden></div>

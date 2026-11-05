@@ -100,6 +100,16 @@ sub, sup { font-size: 0.72em; line-height: 0; }
   padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
+/* Teacher's student view */
+.mock-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px;
+  background: #FFF4D6; color: var(--ink); font-size: 0.88rem; border-bottom: 1px solid #E8C96A;
+  padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.mock-banner .mock-text { flex: 1 1 320px; max-width: 760px; }
+.mock-banner .mock-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.mock-banner .btn, .mock-banner .btn-ghost { min-height: 36px; padding: 6px 14px; font-size: 0.88rem; }
+
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
