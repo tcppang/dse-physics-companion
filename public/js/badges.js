@@ -32,8 +32,6 @@
       list.push({ id: "reviews-" + n, cat: "effort", title, glyph: String(n), goal: n, desc: `Review cards ${n} times.`, value: (c) => c.reviews }));
     topics.forEach((t) => list.push({ id: "boss-" + t.id, cat: "boss", title: `${t.title} boss`, glyph: "", goal: 1,
       desc: `Defeat the ${t.title} boss battle.`, value: (c) => (c.boss[t.id] && c.boss[t.id].wonAt ? 1 : 0) }));
-    [[1, "First amendment", "Write your first correction of a mistake."], [10, "Corrector", "Amend 10 mistakes."], [50, "Master corrector", "Amend 50 mistakes."]].forEach(([n, title, desc]) =>
-      list.push({ id: "amend-" + n, cat: "amend", title, desc, glyph: String(n), goal: n, value: (c) => c.amended }));
     list.push({ id: "explorer", cat: "extra", title: "Explorer", glyph: "5", goal: topics.length,
       desc: `Try at least one card in all ${topics.length} units.`, value: (c) => c.unitsTried });
     list.push({ id: "comeback", cat: "extra", title: "Comeback", glyph: "↺", goal: 1,
@@ -43,7 +41,7 @@
 
   // extra.firstLogin: time of the student's first sign-in (0 or missing = never signed in)
   function context(progress, activity, topics, goal, now, extra) {
-    const c = { mastered: 0, formulaMastered: 0, qcRight: 0, reviews: 0, unitMastered: {}, unitsTried: 0, comebacks: 0, firstLogin: (extra && extra.firstLogin) || 0, boss: (extra && extra.boss) || {}, amended: (extra && extra.amended) || 0 };
+    const c = { mastered: 0, formulaMastered: 0, qcRight: 0, reviews: 0, unitMastered: {}, unitsTried: 0, comebacks: 0, firstLogin: (extra && extra.firstLogin) || 0, boss: (extra && extra.boss) || {} };
     topics.forEach((t) => {
       const cards = (progress || {})[t.id] || {};
       let tried = false, m = 0;
@@ -76,7 +74,7 @@
     });
   }
 
-  const CAT_LABEL = { start: "Getting started", streak: "Streaks", mastery: "Cards mastered", unit: "Units", formula: "Formulas", boss: "Boss battles", amend: "Amendments", qc: "Quick checks", effort: "Effort", extra: "Special" };
+  const CAT_LABEL = { start: "Getting started", streak: "Streaks", mastery: "Cards mastered", unit: "Units", formula: "Formulas", boss: "Boss battles", qc: "Quick checks", effort: "Effort", extra: "Special" };
   const api = { evaluate, CAT_LABEL };
   root.Badges = api;
   if (typeof module !== "undefined") module.exports = api;

@@ -10,7 +10,7 @@
 //   settings/week                  { week, focus: { group: unitId }, goal: { group: xp } }  teacher's weekly settings
 //   challenge/{week}_{group}       { week, group, xp, reviews }  class-challenge totals (each student adds their own XP)
 //   users/{uid} also holds         xpTotal, xpDays: { day: xp }, boss: { unitId: { best, wonAt, tries } }
-//   amendments/{uid}_{cardId}      { uid, cardId, topic, group, text, retryOk, at, status: pending|ok|redo, note, reviewedAt }
+//   amendments/{uid}_{cardId}      old corrections feature (removed from the app; existing data kept)
 //                                  the student writes their correction; a teacher marks it OK or Redo
 (function () {
   const cfg = window.APP_CONFIG;
@@ -40,7 +40,6 @@
     const GAME_KEY = P + "-game";
     const WEEK_KEY = P + "-week";
     const CHAL_KEY = P + "-challenge";
-    const AMEND_KEY = P + "-amendments";
     let listener = () => {};
     const read = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) || fallback; } catch (e) { return fallback; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit only */ } };
@@ -87,35 +86,6 @@
         const b = g.boss[unit] || { best: 0, tries: 0 };
         g.boss[unit] = { best: Math.max(b.best || 0, result.score), tries: (b.tries || 0) + 1, wonAt: b.wonAt || (result.won ? Date.now() : 0), last: Date.now() };
         write(GAME_KEY, g);
-      },
-      async loadAmendments() { return read(AMEND_KEY, {}); },
-      async saveAmendment(cardId, a) {
-        const all = read(AMEND_KEY, {});
-        all[cardId] = { ...a, uid: "preview", cardId, status: "pending", at: Date.now(), note: "", reviewedAt: 0 };
-        write(AMEND_KEY, all);
-        return all[cardId];
-      },
-      // Teacher view in preview: this device's amendments plus a few made-up ones to show the workflow.
-      async loadAllAmendments() {
-        const mine = Object.values(read(AMEND_KEY, {}));
-        const t = window.TOPICS[0].cards, now = Date.now();
-        const sample = [
-          { uid: "sample-3", cardId: t[2].id, topic: "heat", group: "ic", retryOk: true, status: "pending", at: now - 3600e3,
-            text: "I thought internal energy was only the kinetic energy. It is the total KE plus PE of all the particles." },
-          { uid: "sample-8", cardId: t[10].id, topic: "heat", group: "ih", retryOk: false, status: "pending", at: now - 7200e3, text: "water is good" },
-          { uid: "sample-5", cardId: t[5].id, topic: "heat", group: "ic", retryOk: true, status: "ok", at: now - 86400e3, reviewedAt: now - 40000e3, note: "Good correction.",
-            text: "The bigger object can have more internal energy even at a lower temperature because it has more particles." }
-        ];
-        const reviewed = read(AMEND_KEY + "-reviews", {});
-        return [...mine, ...sample].map((a) => ({ ...a, ...(reviewed[a.uid + "_" + a.cardId] || {}) }));
-      },
-      async reviewAmendment(uid, cardId, status, note) {
-        if (uid === "preview") {
-          const all = read(AMEND_KEY, {});
-          if (all[cardId]) { all[cardId] = { ...all[cardId], status, note, reviewedAt: Date.now() }; write(AMEND_KEY, all); }
-        } else {
-          const r = read(AMEND_KEY + "-reviews", {}); r[uid + "_" + cardId] = { status, note, reviewedAt: Date.now() }; write(AMEND_KEY + "-reviews", r);
-        }
       },
       async loadWeek(week) { const w = read(WEEK_KEY, null); return w && w.week === week ? w : { week, focus: {}, goal: {} }; },
       async saveWeek(w) { write(WEEK_KEY, w); },
@@ -270,28 +240,6 @@
           ...(result.won && !b.wonAt ? { wonAt: f.serverTimestamp() } : {})
         } } }, { merge: true });
       },
-      async loadAmendments() {
-        const { db, f } = await load();
-        const snap = await f.getDocs(f.query(f.collection(db, "amendments"), f.where("uid", "==", user.uid)));
-        const out = {};
-        snap.forEach((d) => { const a = d.data(); out[a.cardId] = { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
-        return out;
-      },
-      async saveAmendment(cardId, a) {
-        const { db, f } = await load();
-        const data = { uid: user.uid, cardId, topic: a.topic, group: a.group, text: a.text, retryOk: !!a.retryOk, status: "pending", at: f.serverTimestamp() };
-        await f.setDoc(f.doc(db, "amendments", user.uid + "_" + cardId), data);
-        return { ...data, at: Date.now(), note: "", reviewedAt: 0 };
-      },
-      async loadAllAmendments() {
-        const { db, f } = await load();
-        const snap = await f.getDocs(f.collection(db, "amendments"));
-        return snap.docs.map((d) => { const a = d.data(); return { ...a, at: toMs(a.at), reviewedAt: toMs(a.reviewedAt) }; });
-      },
-      async reviewAmendment(uid, cardId, status, note) {
-        const { db, f } = await load();
-        await f.updateDoc(f.doc(db, "amendments", uid + "_" + cardId), { status, note: note || "", reviewedAt: f.serverTimestamp() });
-      },
       async loadWeek(week) {
         const { db, f } = await load();
         const snap = await f.getDoc(f.doc(db, "settings", "week"));
@@ -392,7 +340,7 @@
   window.Store = cfg.firebase ? firebaseStore() : localStore();
 
   // Student view for teachers: the student screens backed by practice storage on this device only.
-  // Nothing is written to Firestore, so no student record, amendment queue or class challenge changes.
+  // Nothing is written to Firestore, so no student record or class challenge changes.
   // The teacher's real weekly settings and class-challenge totals are read (read-only) so the screens look real.
   window.MockStore = function (teacherUid) {
     const ns = "dsepc-mock-" + String(teacherUid || "teacher").replace(/[^A-Za-z0-9_-]/g, "");

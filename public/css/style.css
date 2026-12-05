@@ -702,14 +702,12 @@ button { -webkit-user-select: none; user-select: none; }
 .tab-ic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tab-btn.on { color: var(--accent); }
 .tab-btn.on .tab-ic svg { stroke-width: 2.4; fill: var(--accent-soft); }
-.tab-count { position: absolute; top: -5px; right: -11px; min-width: 18px; height: 18px; border-radius: 999px; background: var(--again); color: var(--on-accent); font: 800 0.7rem/18px var(--f-body); text-align: center; padding: 0 4px; }
 .tab-dot { position: absolute; top: -2px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--again); border: 2px solid var(--surface); }
 body.has-tabs .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 body.has-tabs .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 900px) { .tabbar-in { max-width: 600px; } }
 .chip-lv { white-space: nowrap; }
 @media (max-width: 520px) { .chip-lv { display: none; } }
-.medal.c-amend { --c: var(--accent); }
 
 /* ---------- Three answer buttons, Undo ---------- */
 .conf-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -719,27 +717,4 @@ body.has-tabs .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .undo-btn { flex: none; min-width: 104px; min-height: 60px; }
 .undo-secs { font: 500 0.85rem/1 var(--f-mono); color: var(--muted); margin-left: 4px; }
 
-/* ---------- Amendments ---------- */
-.amend-card { background: var(--surface); border: 2px solid var(--again); border-radius: var(--r); padding: 16px 20px; display: grid; gap: 10px; }
-.amend-card.empty { border: 1px solid var(--line); }
-.amend-card .foot { margin: 0; }
-.amend-go { font-weight: 700; color: var(--accent); white-space: nowrap; }
-.as { font: 700 0.78rem/1 var(--f-body); white-space: nowrap; text-transform: none; letter-spacing: 0; }
-.as-todo { color: var(--again); } .as-redo { color: var(--again); } .as-pending { color: var(--hard); } .as-ok { color: var(--good); }
-.amend-box { gap: 10px; }
-.amend-box label { line-height: 1.4; }
-.amend-box textarea { font: 16px/1.5 var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; resize: vertical; min-height: 110px; width: 100%; }
-.amend-box textarea:focus { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
-.amend-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.amend-foot .foot { margin: 0; }
-
-/* teacher: amendments tab */
-.tab-badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--again); color: var(--on-accent); font: 800 0.75rem/20px var(--f-body); text-align: center; }
-.amend-list { display: grid; gap: 12px; }
-.amend-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 8px; }
-.amend-item .foot { margin: 0; }
-.ai-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.ai-text { margin: 0; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; font-size: 1.02rem; white-space: pre-wrap; }
-.ai-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.ai-actions input { flex: 1 1 220px; font: 16px var(--f-body); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 12px; background: var(--surface); color: var(--ink); }
 @media (max-width: 520px) { .cb small { display: none; } .cb b { font-size: 0.98rem; } .undo-btn { min-width: 84px; } }

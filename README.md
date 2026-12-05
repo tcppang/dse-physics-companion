@@ -60,10 +60,10 @@ The dashboard loads data when it opens. Tap **Refresh** to fetch the latest.
 ### Student view (for teachers)
 
 Tap **Student view** in the top bar to use the app exactly as a student sees it: Today, Learn, Review, Goals,
-Badges, boss battles and amendments. A yellow bar at the top shows you are in the student view.
+Badges and boss battles. A yellow bar at the top shows you are in the student view.
 
 - **Practice only.** Your answers, streak, XP and badges in the student view are kept on that device only
-  (browser storage). Nothing is written to Firestore, so no student's record, the amendments queue or any
+  (browser storage). Nothing is written to Firestore, so no student's record or any
   class's challenge total changes, and you never appear on the dashboard.
 - **Real class settings.** It reads this week's focus units and the class-challenge totals, so the Goals tab
   looks as it does for students. You pick which group's challenge to see the first time.
@@ -167,16 +167,7 @@ The app marks it and puts the card in one of four groups, which also sets the ne
   - The **CSV** includes the four counts and each card's latest group.
 - **Older data:** cards answered before this change get a best-guess group from their old rating and quick-check result.
 
-**Amendments (corrections).**
-- **Which cards:** every card whose latest answer was wrong (misconception or gap) needs an amendment.
-- **The student's three steps:**
-  1. try the question again (options shuffled);
-  2. read the answer;
-  3. write a correction in their own words (at least 15 characters).
-- **Rewards:** +15 XP per new amendment, an "Amend 5 mistakes" weekly quest, and badges at 1, 10 and 50 amendments.
-- **Status:** the Review page lists "Amendments to do", misconceptions first. Each card shows *Amend*, *Waiting for teacher*, *Redo* or *Checked ✓*. If the student gets the card wrong again later, it needs a new amendment.
-- **Teachers:** the dashboard's **Amendments** tab lists corrections to check, oldest first. You see the student, the card, whether they got it right on retry, and their text. Mark it **OK**, or **Redo** with a note the student sees.
-- **Database rules:** students can only write their own amendments, and only as "pending". Only teachers can set OK / Redo, and they can't change the student's text. This is tested in `tests/rules.test.js`.
+**Amendments (corrections): removed.** Students no longer write corrections and teachers no longer check them. Old corrections stay in the Firestore `amendments` collection, still protected by the rules, but the app does not show them.
 
 **Menu (students):** a tab bar at the bottom: **Today** (what to do now), **Learn** (road map and units), **Review** (the four groups), **Goals** (level, quests, class challenge) and **Badges**. It hides while a card, session or boss battle is open.
 

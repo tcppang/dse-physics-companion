@@ -69,15 +69,9 @@ const SP = process.argv[2], FBM = process.argv[3], XLSX = process.argv[4];
   const ch = await read(`challenge/${week}_51-PHY`);
   ok('class challenge total updated', (ch?.xp || 0) >= 50 && (ch?.reviews || 0) >= 5, JSON.stringify(ch));
   ok('the streak shows on Today', (await p.innerText('.streak-num b')) === '1');
-  // amendment for the wrong answer
+  // the corrections (amendments) feature is gone
   await p.click('[data-act=tab-review]'); await p.waitForTimeout(400);
-  ok('Review lists 1 amendment to do', (await p.locator('.amend-card .item').count()) === 1);
-  await p.click('.amend-card .item'); await p.waitForTimeout(300);
-  await p.click('[data-act=amend-pick] >> nth=0'); await p.waitForTimeout(150);
-  await p.fill('#amend-text', 'I thought it was about mass, but temperature is about the average kinetic energy.'); await p.click('#amend-submit'); await p.waitForTimeout(1200);
-  await closePops();
-  const am = await p.evaluate(async () => { const { db, f } = window.__fbTest; const s = await f.getDocs(f.query(f.collection(db, 'amendments'), f.where('uid', '==', window.__fbTest.auth.currentUser.uid))); return s.docs.map((d) => d.data()); });
-  ok('amendment saved as pending', am.length === 1 && am[0].status === 'pending', JSON.stringify(am.map((x) => x.status)));
+  ok('Review has no amendments section', (await p.locator('.amend-card').count()) === 0 && !(await p.innerText('main')).includes('Amend'));
   // boss result
   await p.evaluate(async () => { await window.Store.saveBoss('heat', { score: 9, won: true }); });
   ok('boss result saved', !!(await read('users/' + UID))?.boss?.heat?.wonAt);
@@ -86,14 +80,10 @@ const SP = process.argv[2], FBM = process.argv[3], XLSX = process.argv[4];
   await signIn('s9', 's9@plklsp.edu.hk', 'Not Listed');
   ok('student not on the list is turned away', (await p.innerText('main')).includes("not on the physics student list"));
 
-  // ---- teacher (school account) checks the amendment
+  // ---- teacher (school account)
   await signIn('t-school', 'tcp@plklsp.edu.hk', 'Teacher');
   ok('teacher (tcp@plklsp.edu.hk) sees the dashboard', (await p.innerText('main')).includes('Class dashboard') && !(await p.$('main .error')));
-  await p.click('[data-act=d-tab][data-tab=amend]'); await p.waitForTimeout(300);
-  ok('amendment appears for the teacher', (await p.locator('.amend-item').count()) === 1);
-  await p.fill('#amend-note-0', 'Good.'); await p.click('.amend-item [data-status=ok]'); await p.waitForTimeout(800);
-  const am2 = await p.evaluate(async () => { const { db, f } = window.__fbTest; const s = await f.getDocs(f.collection(db, 'amendments')); return s.docs.map((d) => d.data().status); });
-  ok('teacher marked it OK', am2[0] === 'ok');
+  ok('dashboard has no Amendments tab', (await p.locator('[data-tab=amend]').count()) === 0);
   await p.click('[data-act=d-tab][data-tab=students]'); await p.waitForTimeout(300);
   const row = (await p.$$eval('tbody tr', (r) => r.map((x) => x.innerText.replace(/\s+/g, ' ')))).find((t) => t.includes('TEST ONE')) || '';
   ok('student row shows progress, level and streak', /TEST ONE/.test(row) && !/Not signed in/.test(row), row.slice(0, 140));
@@ -106,7 +96,7 @@ const SP = process.argv[2], FBM = process.argv[3], XLSX = process.argv[4];
     const me = window.__fbTest.auth.currentUser.uid;
     const u = await f.getDoc(f.doc(db, 'users', me));
     const prog = await f.getDocs(f.collection(db, 'users', me, 'progress'));
-    return { challenge: await all('challenge'), amendments: await all('amendments'), user: u.exists() ? JSON.stringify(u.data()) : '', progress: prog.size };
+    return { challenge: await all('challenge'), user: u.exists() ? JSON.stringify(u.data()) : '', progress: prog.size };
   });
   const before = await dbState();
   await p.click('#teacher-nav [data-act=student-view]'); await p.waitForTimeout(1200);

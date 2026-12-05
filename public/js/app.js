@@ -10,7 +10,6 @@
   const RATING_LABEL = { again: "Again", hard: "Not sure", good: "Confident", easy: "Confident" };
   // The four answer groups (see SRS.group): label, short label, and what the student is told.
   const UNDO_MS = 5000;           // an answer can be undone for 5 seconds before it is saved
-  const AMEND_MIN = 15;           // a correction must be at least this many characters
   const GROUP = {
     cc: { label: "Correct and confident", short: "Knew it", tip: "You know this one." },
     ch: { label: "Correct with hesitation", short: "Correct, unsure", tip: "Right, but you weren't sure. It comes back tomorrow to make it stick." },
@@ -37,7 +36,6 @@
   let challenge = {};                                  // this week's class-challenge totals by group
   let boss = null;                                     // a boss battle in progress
   let bossTimer = null;
-  let amendments = {};                                 // cardId → this student's correction
   const G = window.Game;
   if (cfg.bossUnlock) G.BOSS.unlock = cfg.bossUnlock;
   const dash = { sub: "all", fromCard: null, data: null, loading: false, error: "", cls: "all", topic: TOPICS[0].id, tab: "cards", sort: "class", dir: 1, query: "", student: null, card: null };
@@ -110,23 +108,21 @@
       try { got[t.id] = await Store.loadTopic(t.id); }
       catch (e) { got[t.id] = progress[t.id] || {}; toast("Could not load your progress. Check your connection."); }
     }));
-    let act = {}, gm = null, am = {};
+    let act = {}, gm = null;
     try { act = await Store.loadActivity(); } catch (e) { act = activity || {}; }
     try { gm = await Store.loadGame(); } catch (e) { /* keep what we have */ }
-    try { am = user && user.role === "student" ? await Store.loadAmendments() : {}; } catch (e) { am = {}; }
     if (stale()) return;
     Object.assign(progress, got);
     activity = act;
     if (gm) game = gm;
-    amendments = am;
   }
 
 
   // ---------- streak and badges ----------
   const streakNow = () => window.Streak.compute(activity, cfg.dailyGoal, Date.now());
-  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now(), { firstLogin: firstLoginAt, boss: game.boss, amended: Object.keys(amendments).length });
+  const badgesNow = () => window.Badges.evaluate(progress, activity, TOPICS, cfg.dailyGoal, Date.now(), { firstLogin: firstLoginAt, boss: game.boss });
   const myGroup = () => (profile && profile.class) || "";
-  const questsNow = () => G.quests({ progress, activity, topics: TOPICS, goal: cfg.dailyGoal, now: Date.now(), focus: (week.focus || {})[myGroup()] || "", boss: game.boss, amendments });
+  const questsNow = () => G.quests({ progress, activity, topics: TOPICS, goal: cfg.dailyGoal, now: Date.now(), focus: (week.focus || {})[myGroup()] || "", boss: game.boss });
   const levelNow = () => G.level(game.xpTotal);
 
   // Give XP: saved for the student and added to the group's class-challenge total.
@@ -513,9 +509,6 @@
         </div>
         <button class="btn big" data-act="start-all" type="button" ${due + fresh === 0 ? "disabled" : ""}>${due + fresh ? sessionLabel(due, newCount) : "All done for today"}</button>
       </section>
-      ${(() => { const todo = toAmend(), mis = todo.filter((x) => S.group(x.s) === "ic").length; return todo.length ? `<button class="callout g-ic" data-act="tab-review" type="button">
-          <b>${todo.length} mistake${todo.length === 1 ? "" : "s"} to amend${mis ? ` (${mis} misconception${mis === 1 ? "" : "s"})` : ""}</b>
-          <span>Write a short correction for each one. Misconceptions first →</span></button>` : ""; })()}
       ${streakPanel()}
       <button class="mini-row" data-act="tab-goals" type="button">
         <span><b>Weekly quests</b> ${qs.filter((q) => q.done).length} / ${qs.length} done</span>
@@ -544,19 +537,9 @@
     const total = S.GROUPS.reduce((a, g) => a + groups[g].length, 0);
     const cell = (g) => `<button class="g4 g-${g}${g === sel ? " on" : ""}" data-act="review-group" data-group="${g}" type="button" aria-pressed="${g === sel}">
         <b>${groups[g].length}</b><span>${GROUP[g].label}</span></button>`;
-    const todo = toAmend();
     return `
       <div class="eyebrow">Your answers</div>
       <h1>Review</h1>
-      <section class="amend-card${todo.length ? "" : " empty"}" aria-labelledby="amend-h">
-        <div class="bs-head"><h2 id="amend-h">Amendments to do</h2><span class="pct">${todo.length}</span></div>
-        ${todo.length ? `<p class="foot">For each mistake: try again, read the answer, then write a short correction in your own words (+${G.XP.amend} XP each). Your teacher checks them.</p>
-        <ul class="checklist">${todo.slice(0, 8).map(({ t, card, s, st }) => `<li><button class="item" data-act="amend" data-topic="${t.id}" data-card="${card.id}" type="button">
-            <span class="unit-dot u-${t.id}" aria-hidden="true">${window.Art.icon(t.id, 22)}</span>
-            <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub"><span class="gl g-${S.group(s)}">${GROUP[S.group(s)].short}</span>${st === "redo" ? ` · <span class="gl g-ic">Teacher: redo</span>` : ""}</span></span>
-            <span class="amend-go">${st === "redo" ? "Redo" : "Amend"} →</span>
-          </button></li>`).join("")}</ul>${todo.length > 8 ? `<p class="foot">…and ${todo.length - 8} more below.</p>` : ""}` : `<p class="foot">Nothing to amend. Every mistake has a correction. Well done!</p>`}
-      </section>
       <p class="foot">Each card goes into a group by your latest answer: were you right, and were you sure? ${total ? `${total} cards answered so far.` : "Answer some cards to fill the groups."}</p>
       <div class="matrix" role="group" aria-label="The four groups">
         <span></span><span class="mx-h">Confident</span><span class="mx-h">Not sure</span>
@@ -567,10 +550,10 @@
         <div class="bs-head"><h2 class="gl-h g-${sel}">${GROUP[sel].label}</h2>
           ${list.length ? `<button class="btn" data-act="practise-group" data-group="${sel}" type="button">Practise these ${Math.min(list.length, 20)}</button>` : ""}</div>
         <p class="foot">${{ ic: "Most important: you were sure, but wrong. Read each answer carefully.", ih: "Gaps: cards you didn't know yet.", ch: "Right, but you weren't sure. Practise them until you're confident.", cc: "Well done: cards you know." }[sel]}</p>
-        ${list.length ? `<ul class="checklist">${list.map(({ t, card, s }) => `<li><button class="item" data-act="${["todo", "redo"].includes(amendState(t, card)) ? "amend" : "card"}" data-topic="${t.id}" data-card="${card.id}" type="button">
+        ${list.length ? `<ul class="checklist">${list.map(({ t, card, s }) => `<li><button class="item" data-act="card" data-topic="${t.id}" data-card="${card.id}" type="button">
               <span class="unit-dot u-${t.id}" aria-hidden="true">${window.Art.icon(t.id, 22)}</span>
               <span class="item-title">${card.kind === "formula" ? `<span class="fml-inline">${card.formula}</span>` : card.title}<span class="item-sub">${t.title} · ${card.section}</span></span>
-              <span class="state">${(() => { const a = amendState(t, card); return a ? `<span class="as as-${a}">${AMEND_LABEL[a]}</span>` : agoShort(s.last); })()}</span>
+              <span class="state">${agoShort(s.last)}</span>
             </button></li>`).join("")}</ul>` : `<p class="empty">No cards here yet.</p>`}
       </section>`;
   }
@@ -578,90 +561,6 @@
     if (!t) return "";
     const d = Math.floor((Date.now() - t) / S.DAY);
     return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d + " days ago";
-  }
-
-  // ---------- amendments (corrections) ----------
-  // todo: wrong answer with no correction since · pending: waiting for the teacher · ok: checked · redo: teacher asked again
-  function amendState(t, card) {
-    const s = stateOf(t.id, card.id), g = S.group(s), a = amendments[card.id];
-    const amendedSince = a && (a.at || 0) + 1000 >= ((s && s.last) || 0);   // corrected after the latest answer
-    if (g === "ic" || g === "ih") return !a || !amendedSince ? "todo" : a.status;
-    return a ? a.status : null;                                               // answered right since: keep the old status
-  }
-  const AMEND_LABEL = { todo: "Amend", pending: "Waiting for teacher", ok: "Checked ✓", redo: "Redo" };
-  function toAmend() {
-    const out = [];
-    TOPICS.forEach((t) => t.cards.forEach((card) => {
-      const st = amendState(t, card);
-      if (st === "todo" || st === "redo") out.push({ t, card, s: stateOf(t.id, card.id), st });
-    }));
-    // misconceptions first, then redo requests, then the most recent
-    return out.sort((a, b) => (S.group(b.s) === "ic") - (S.group(a.s) === "ic") || (b.st === "redo") - (a.st === "redo") || (b.s.last || 0) - (a.s.last || 0));
-  }
-
-  function viewAmend() {
-    const t = topicById(view.topic), card = t.cards.find((c) => c.id === view.card);
-    const s = stateOf(t.id, card.id), g = S.group(s) || "ih";
-    const prevA = amendments[card.id];
-    const shuffled = () => { const o = card.qc.options.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
-    const a = view.amend || (view.amend = { order: shuffled(), picked: null, text: "" });
-    const q = card.qc, tried = a.picked != null;
-    const fig = frontSvg(card);
-    return `
-      <button class="btn-ghost back" data-act="tab-review" type="button">← Review</button>
-      <div class="eyebrow">Amendment · ${t.title}</div>
-      <h1>Correct your mistake</h1>
-      <p class="foot">Last time: <span class="gl g-${g}">${GROUP[g].label}</span>. Three steps: try again, read the answer, then write your correction.</p>
-      ${prevA && prevA.status === "redo" ? `<div class="result g-ic"><span class="r-dot">!</span><div><b>Your teacher asked you to redo this</b><span>${prevA.note ? esc(prevA.note) : "Try to explain the idea more fully."}</span></div></div>` : ""}
-      <article class="note fc">
-        <span class="eyebrow">Step 1 · Try again</span>
-        <p class="prompt-big">${card.question}</p>
-        ${fig ? `<div class="fc-fig">${uniqueIds(fig)}</div>` : ""}
-        <div class="qc"><p class="qc-q">${q.prompt}</p>
-          <div class="qc-opts">${a.order.map((i) => {
-            const cls = !tried ? "" : i === q.answer ? " right" : i === a.picked ? " wrong" : " dim";
-            return `<button class="qc-opt${cls}" data-act="amend-pick" data-i="${i}" type="button" ${tried ? "disabled" : ""}>${q.options[i]}</button>`;
-          }).join("")}</div>
-          ${tried ? `<p class="qc-fb ${a.picked === q.answer ? "ok" : "no"}">${a.picked === q.answer ? "✓ Correct this time." : "✗ Still not right. Read the answer below carefully."}</p>` : ""}
-        </div>
-      </article>
-      ${tried ? `<article class="note fc back">
-        <span class="eyebrow">Step 2 · Read the answer</span>
-        ${card.zh ? `<p class="zh" lang="zh-HK">${card.zh}</p>` : ""}
-        ${formulaBox(card)}
-        <p class="fc-a">${card.answer}</p>
-        ${card.svg ? `<div class="fc-fig">${uniqueIds(card.svg)}</div>` : ""}
-        <div class="model qc-back"><p><b>Answer:</b> ${q.options[q.answer]}</p><p>${q.explanation}</p></div>
-      </article>
-      <section class="note amend-box">
-        <span class="eyebrow">Step 3 · Your correction</span>
-        <label for="amend-text"><b>In your own words: what was wrong with your answer, and what is the correct idea?</b></label>
-        <textarea id="amend-text" rows="4" maxlength="2000" placeholder="e.g. I thought … but actually … because …">${esc(a.text || (prevA && prevA.status === "redo" ? prevA.text : ""))}</textarea>
-        <div class="amend-foot"><span class="foot" id="amend-count"></span>
-          <button class="btn" id="amend-submit" data-act="amend-submit" type="button" disabled>Submit correction</button></div>
-      </section>` : ""}`;
-  }
-  function updateAmendCount() {
-    const ta = $("amend-text"); if (!ta) return;
-    const n = ta.value.trim().length;
-    $("amend-count").textContent = n >= AMEND_MIN ? `${n} characters` : `At least ${AMEND_MIN} characters (${n} so far)`;
-    $("amend-submit").disabled = n < AMEND_MIN;
-    if (view.amend) view.amend.text = ta.value;
-  }
-  async function submitAmend() {
-    const t = topicById(view.topic), card = t.cards.find((c) => c.id === view.card);
-    const text = ($("amend-text").value || "").trim();
-    if (text.length < AMEND_MIN) return;
-    const g = S.group(stateOf(t.id, card.id)) || "ih";
-    const wasNew = amendState(t, card) === "todo" && !(amendments[card.id] && amendments[card.id].status === "redo");
-    const before = snapshot();
-    try {
-      amendments = { ...amendments, [card.id]: await Store.saveAmendment(card.id, { topic: t.id, group: g, text, retryOk: view.amend.picked === card.qc.answer }) };
-    } catch (e) { return toast("Not saved (" + (e.code || e.message) + "). Check your internet connection."); }
-    if (wasNew) await giveXP(G.XP.amend);
-    celebrate(`${window.Art.icon("amend", 88, "cel-icon")}<b class="cel-title">Correction saved</b><span>Your teacher will check it.${wasNew ? "" : " Thanks for redoing it."}</span>${wasNew ? `<span class="cel-xp">+${G.XP.amend} XP</span>` : ""}`);
-    await rewards(before);
-    go({ name: "review", group: null });
   }
 
   // Goals: level, quests, class challenge
@@ -931,9 +830,9 @@
       const data = window.Dashboard.prepare(await Store.loadClassData());
       const wk = G.weekKey(Date.now());
       const groups = [...new Set(data.students.map((x) => x.class).filter((g) => g && g !== "Not on list"))];
-      const [w, ch, am] = await Promise.all([Store.loadWeek(wk), Store.loadChallenge(wk, groups), Store.loadAllAmendments().catch(() => [])]);
+      const [w, ch] = await Promise.all([Store.loadWeek(wk), Store.loadChallenge(wk, groups)])
       if (stale()) return;                      // signed out (or someone else signed in) meanwhile
-      Object.assign(dash, { data, week: w, challenge: ch, amend: am });
+      Object.assign(dash, { data, week: w, challenge: ch });
     }
     catch (e) {
       if (stale()) return;
@@ -951,7 +850,7 @@
     { id: "goals", label: "Goals", icon: `<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6"/>` },
     { id: "badges", label: "Badges", icon: `<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>` }
   ];
-  const TAB_OF = { home: "home", learn: "learn", topic: "learn", review: "review", amend: "review", goals: "goals", badges: "badges" };
+  const TAB_OF = { home: "home", learn: "learn", topic: "learn", review: "review", goals: "goals", badges: "badges" };
   const SEEN_KEY = () => "dsepc-seen-badges-" + (user ? user.uid : "");
   function seenBadges() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY())) || []); } catch (e) { return new Set(); } }
   function markBadgesSeen() { try { localStorage.setItem(SEEN_KEY(), JSON.stringify(badgesNow().filter((b) => b.earned).map((b) => b.id))); } catch (e) {} }
@@ -966,8 +865,7 @@
     if (view.name === "badges") markBadgesSeen();
     const seen = seenBadges();
     const newBadges = badgesNow().filter((b) => b.earned && !seen.has(b.id)).length;
-    const misc = toAmend().length;
-    const badge = { review: misc ? `<span class="tab-count" aria-label="${misc} amendments to do">${misc}</span>` : "", badges: newBadges ? `<span class="tab-dot" aria-label="new badges"></span>` : "", goals: "" };
+    const badge = { badges: newBadges ? `<span class="tab-dot" aria-label="new badges"></span>` : "", goals: "" };
     bar.innerHTML = `<div class="tabbar-in">${TABS.map((t) => `<button class="tab-btn${t.id === tab ? " on" : ""}" data-act="tab-${t.id}" type="button" aria-current="${t.id === tab ? "page" : "false"}">
         <span class="tab-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>${badge[t.id] || ""}</span><span>${t.label}</span></button>`).join("")}</div>`;
   }
@@ -1010,7 +908,6 @@
       v === "learn" ? viewLearn() :
       v === "review" ? viewReview() :
       v === "goals" ? viewGoals() :
-      v === "amend" ? viewAmend() :
       v === "topic" ? viewTopic() :
       v === "card" ? viewCard() :
       v === "session" ? viewSession() :
@@ -1018,7 +915,6 @@
       v === "badges" ? viewBadges() :
       v === "boss" ? viewBoss() : "";
     if (v === "home" || v === "learn") window.Art.placeMarkers($app);
-    if (v === "amend") updateAmendCount();
     renderTabs();
   }
 
@@ -1037,17 +933,6 @@
       else { dash.student = dash.card = null; }
     }
     if (act === "d-refresh") return loadDash();
-    if (act === "d-amend-filter") { dash.amendFilter = el.dataset.f; return render(); }
-    if (act === "d-amend") {
-      const note = (($("amend-note-" + el.dataset.i) || {}).value || "").trim();
-      try {
-        await Store.reviewAmendment(el.dataset.uid, el.dataset.card, el.dataset.status, note);
-        const a = (dash.amend || []).find((x) => x.uid === el.dataset.uid && x.cardId === el.dataset.card);
-        if (a) Object.assign(a, { status: el.dataset.status, note, reviewedAt: Date.now() });
-        toast(el.dataset.status === "ok" ? "Marked OK." : "Sent back to the student.");
-      } catch (e) { toast("Could not save (" + (e.code || e.message) + ")."); }
-      return render();
-    }
     if (act === "d-week-save") {
       const w = { week: G.weekKey(Date.now()), focus: {}, goal: {} };
       document.querySelectorAll(".wk-focus").forEach((el) => { if (el.value) w.focus[el.dataset.group] = el.value; });
@@ -1238,9 +1123,6 @@
     }
     if (act === "conf" || act === "dunno") return answer(el && el.dataset.sure === "1", act === "dunno");
     if (act === "undo") return undoAnswer();
-    if (act === "amend") return go({ name: "amend", topic: el.dataset.topic, card: el.dataset.card });
-    if (act === "amend-pick") { if (view.amend.picked == null) view.amend.picked = Number(el.dataset.i); render(); return updateAmendCount(); }
-    if (act === "amend-submit") return submitAmend();
     if (act === "next") {
       if (busy) return;
       busy = true;
@@ -1321,7 +1203,6 @@
   function clearLearner() {
     Object.keys(progress).forEach((k) => delete progress[k]);
     profile = null; session = null; activity = {}; firstLoginAt = 0; welcomePending = false;
-    amendments = {};
     game = { xpTotal: 0, xpDays: {}, boss: {} }; week = { week: "", focus: {}, goal: {} }; challenge = {}; boss = null; stopBossTimer();
   }
 
@@ -1358,7 +1239,7 @@
 
   // ---------- student view for teachers ----------
   // The teacher sees exactly what a student sees. Answers are kept on this device only (practice data),
-  // so no student's record, the amendment queue or the class challenge is changed.
+  // so no student's record, or the class challenge is changed.
   async function enterStudentView({ reset = false } = {}) {
     const teacher = realUser || user;
     if (!teacher || teacher.role !== "teacher") return;
@@ -1393,7 +1274,7 @@
       // forget the previous person's data (shared iPads)
       clearLearner();
       $("toast").hidden = true;
-      Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null, amendFilter: "pending", tab: "cards", weekOpen: false });
+      Object.assign(dash, { sub: "all", data: null, error: "", cls: "all", query: "", student: null, card: null, fromCard: null, rosterView: null, tab: "cards", weekOpen: false });
       loginError = err || "";
       return go({ name: "login" });
     }
@@ -1437,7 +1318,6 @@
     render();
   });
 
-  document.addEventListener("input", (e) => { if (e.target.id === "amend-text") updateAmendCount(); });
 
   // Dashboard filters
   document.addEventListener("input", (e) => {

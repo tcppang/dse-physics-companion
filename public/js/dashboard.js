@@ -176,17 +176,14 @@
         ${tile(avg + "%", "average cards mastered", `${topic.cards.length} cards in this topic`)}
         ${tile(ratings7, "ratings in the last 7 days")}
         ${tile(onStreak, "on a 3+ day streak", `daily goal: ${goal} cards`)}
-        ${tile(amendList(state).filter((a) => a.status === "pending").length, "amendments to check", "students' corrections of mistakes")}
         ${tile(notStarted, "not started yet", rows.length - signedIn ? `${rows.length - signedIn} never signed in` : notStarted ? "Remind them to start" : "Everyone has started")}
       </section>
       <div class="tabs" role="tablist">
         <button class="tab${state.tab === "cards" ? " on" : ""}" role="tab" aria-selected="${state.tab === "cards"}" data-act="d-tab" data-tab="cards" type="button">Hardest cards</button>
         <button class="tab${state.tab === "students" ? " on" : ""}" role="tab" aria-selected="${state.tab === "students"}" data-act="d-tab" data-tab="students" type="button">Students</button>
-        <button class="tab${state.tab === "amend" ? " on" : ""}" role="tab" aria-selected="${state.tab === "amend"}" data-act="d-tab" data-tab="amend" type="button">Amendments${amendList(state).filter((a) => a.status === "pending").length ? ` <span class="tab-badge">${amendList(state).filter((a) => a.status === "pending").length}</span>` : ""}</button>
       </div>`;
 
     if (!rows.length) return head + `<p class="empty">No students match. Upload the student list, or students appear here after they sign in for the first time.</p>`;
-    if (state.tab === "amend") return head + amendTab(state);
     return head + (state.tab === "cards" ? cardsTab(list, topic) : studentsTab(rows, state));
   }
 
@@ -211,40 +208,6 @@
         }).join("")}</tbody></table></div>
       <div class="row"><button class="btn" data-act="d-week-save" type="button">Save this week's settings</button>${state.weekSaved ? `<span class="ok">Saved.</span>` : ""}</div>
     </details>`;
-  }
-
-  // ---------- amendments (students' corrections) ----------
-  const CARD_BY_ID = {};
-  window.TOPICS.forEach((t) => t.cards.forEach((c) => { CARD_BY_ID[c.id] = { t, card: c }; }));
-  // amendments of the students in view (group filter and search), with the student attached
-  function amendList(state) {
-    const byUid = {};
-    filtered(state).forEach((st) => { byUid[st.uid] = st; });
-    return (state.amend || []).filter((a) => byUid[a.uid] && CARD_BY_ID[a.cardId]).map((a) => ({ ...a, st: byUid[a.uid], ...CARD_BY_ID[a.cardId] }));
-  }
-  function amendTab(state) {
-    const all = amendList(state);
-    const f = state.amendFilter || "pending";
-    const list = all.filter((a) => a.status === f).sort((a, b) => (f === "pending" ? a.at - b.at : b.at - a.at));
-    const n = (k) => all.filter((a) => a.status === k).length;
-    const chipBtn = (k, label) => `<button class="fchip${f === k ? " on" : ""}" data-act="d-amend-filter" data-f="${k}" type="button">${label} (${n(k)})</button>`;
-    return `<section class="dash-sec">
-      <p class="foot">When a student answers a card wrongly, they write a correction in their own words after trying again. Mark each one <b>OK</b>, or <b>Redo</b> with a note: the student sees your note and redoes it. Oldest first.</p>
-      <div class="fchips">${chipBtn("pending", "To check")}${chipBtn("redo", "Sent back")}${chipBtn("ok", "Checked")}</div>
-      ${list.length ? `<div class="amend-list">${list.map((a, i) => `
-        <article class="amend-item">
-          <div class="ai-head"><b>${esc(a.st.name)} ${esc(a.st.nameZh || "")}</b><span class="foot">${esc(a.st.class || "")} · ${ago(a.at, Date.now())}</span></div>
-          <div class="ai-card"><span class="gl g-${a.group}">${GLABEL[a.group] || ""}</span> · ${a.t.title} · <b>${a.card.title}</b></div>
-          <p class="foot">Quick check: ${a.card.qc.prompt} <b>${a.card.qc.options[a.card.qc.answer]}</b> · on retry: ${a.retryOk ? `<span class="ok">right</span>` : `<span class="warn">still wrong</span>`}</p>
-          <blockquote class="ai-text">${esc(a.text)}</blockquote>
-          ${a.note ? `<p class="foot">Your note: ${esc(a.note)}</p>` : ""}
-          <div class="ai-actions">
-            <input id="amend-note-${i}" type="text" maxlength="300" placeholder="Note to the student (optional)" value="${esc(a.status === "pending" ? "" : a.note || "")}">
-            <button class="btn btn-line" data-act="d-amend" data-status="redo" data-uid="${esc(a.uid)}" data-card="${a.cardId}" data-i="${i}" type="button">Redo</button>
-            <button class="btn" data-act="d-amend" data-status="ok" data-uid="${esc(a.uid)}" data-card="${a.cardId}" data-i="${i}" type="button">OK</button>
-          </div>
-        </article>`).join("")}</div>` : `<p class="empty">${f === "pending" ? "Nothing to check right now." : "None."}</p>`}
-    </section>`;
   }
 
   function cardsTab(list, topic) {
