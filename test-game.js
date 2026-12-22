@@ -44,4 +44,10 @@ const qq = G.bossQuestions(t, { heat });
 assert.equal(qq.length, 10);
 assert.ok(qq.every((q) => heat[q.card.id]), "seen cards come first");
 assert.ok(qq.every((q) => q.order.slice().sort().join() === q.card.qc.options.map((_, i) => i).join()));
+
+// quick-check options: every order is complete, the right answer is not stuck in one place, True / False stays put
+assert.equal(G.optionOrder(["True", "False"]).join(), "0,1");
+const first = [0, 0, 0];
+for (let i = 0; i < 3000; i++) { const o = G.optionOrder(["a", "b", "c"]); assert.equal(o.slice().sort().join(), "0,1,2"); first[o[0]]++; }
+assert.ok(first.every((n) => n > 850 && n < 1150), "each option comes first about a third of the time: " + first);
 console.log("game tests passed");

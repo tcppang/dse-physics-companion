@@ -655,10 +655,12 @@
   function quickCheck(card, face) {
     const q = card.qc;
     const done = face.revealed;
+    const order = face.order || (face.order = G.optionOrder(q.options));   // shuffled once per showing; answers are stored by original index
     return `<div class="qc">
       <span class="eyebrow">Quick check</span>
       <p class="qc-q">${q.prompt}</p>
-      <div class="qc-opts">${q.options.map((o, i) => {
+      <div class="qc-opts">${order.map((i) => {
+        const o = q.options[i];
         const cls = !done ? (i === face.picked ? " sel" : "") : i === q.answer ? " right" : i === face.picked ? " wrong" : " dim";
         return `<button class="qc-opt${cls}" data-act="qc" data-i="${i}" type="button" aria-pressed="${i === face.picked}" ${done ? "disabled" : ""}>${o}${done && i === q.answer ? ' <span aria-label="correct answer">✓</span>' : done && i === face.picked ? ' <span aria-label="your answer">✗</span>' : ""}</button>`;
       }).join("")}</div>
@@ -1160,7 +1162,8 @@
       return;
     }
     const idx = ["1", "2", "3", "4"].indexOf(k);
-    if (idx >= 0 && document.querySelectorAll(".qc-opt")[idx]) { face.picked = idx; return render(); }
+    const opt = idx >= 0 && document.querySelectorAll(".qc-opt")[idx];
+    if (opt) { face.picked = Number(opt.dataset.i); return render(); }   // number keys follow the order on screen
     if ((k === "c" || k === "n") && face.picked != null) return handle("conf", { dataset: { sure: k === "c" ? "1" : "0" } });
     if (k === "d") return handle("dunno", {});
   });

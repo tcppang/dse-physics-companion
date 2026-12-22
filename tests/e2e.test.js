@@ -52,7 +52,7 @@ const SP = process.argv[2], FBM = process.argv[3], XLSX = process.argv[4];
   for (let k = 0; k < 5; k++) {
     await closePops();
     const a = await ansIdx(), n = await p.locator('.qc-opt').count();
-    await p.click(`.qc-opt >> nth=${k === 4 ? (a + 1) % n : a}`); await p.click('.cb.confident'); await p.waitForTimeout(150);
+    await p.click(`.qc-opt[data-i="${k === 4 ? (a + 1) % n : a}"]`); await p.click('.cb.confident'); await p.waitForTimeout(150);
     await closePops(); await p.click('[data-act=next]'); await p.waitForTimeout(700);
   }
   await closePops(); await p.click('[data-act=end-session]'); await p.waitForTimeout(800);

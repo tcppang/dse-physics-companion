@@ -96,15 +96,20 @@
     const need = Math.ceil(topic.cards.length * BOSS.unlock);
     return { mastered, need, unlocked: mastered >= need };
   }
+  const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // The order to show a quick check's options in, as indexes into options. True / False keeps its usual order.
+  function optionOrder(options, rnd = Math.random) {
+    const idx = options.map((_, i) => i);
+    return options.join() === "True,False" ? idx : shuffle(idx, rnd);
+  }
   // 10 quick checks from the unit, cards the student has already met first; option order shuffled.
   function bossQuestions(topic, progress, rnd = Math.random) {
     const cards = (progress || {})[topic.id] || {};
-    const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const seen = shuffle(topic.cards.filter((c) => cards[c.id])), unseen = shuffle(topic.cards.filter((c) => !cards[c.id]));
-    return [...seen, ...unseen].slice(0, BOSS.questions).map((card) => ({ card, order: shuffle(card.qc.options.map((_, i) => i)) }));
+    const seen = shuffle(topic.cards.filter((c) => cards[c.id]), rnd), unseen = shuffle(topic.cards.filter((c) => !cards[c.id]), rnd);
+    return [...seen, ...unseen].slice(0, BOSS.questions).map((card) => ({ card, order: optionOrder(card.qc.options, rnd) }));
   }
 
-  const api = { XP, reviewXP, level, needFor, weekStart, weekKey, weekDays, weekStats, quests, focusUnit, BOSS, bossStatus, bossQuestions };
+  const api = { XP, reviewXP, level, needFor, weekStart, weekKey, weekDays, weekStats, quests, focusUnit, BOSS, bossStatus, bossQuestions, optionOrder };
   root.Game = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
