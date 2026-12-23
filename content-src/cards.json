@@ -1457,6 +1457,46 @@
   ]
  },
  {
+  "id": "mech-082",
+  "unit": "Mechanics",
+  "topic": "Motion",
+  "kind": "concept",
+  "question": "What is the difference between average speed and average velocity?",
+  "answer": "Average speed = total distance ÷ time taken. Average velocity = displacement ÷ time taken, and it has a direction.",
+  "term_zh": "平均速率與平均速度",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><path d=\"M50,130 C60,40 130,60 150,90 S210,150 230,80\" class=\"ln\"/><circle cx=\"50.0\" cy=\"130.0\" r=\"4.0\" class=\"dot\"/><circle cx=\"230.0\" cy=\"80.0\" r=\"4.0\" class=\"dot\"/><text x=\"38.0\" y=\"136.0\" class=\"lb\" text-anchor=\"middle\">A</text><text x=\"242.0\" y=\"78.0\" class=\"lb\" text-anchor=\"middle\">B</text><text x=\"108.0\" y=\"52.0\" class=\"lb\" text-anchor=\"middle\">path</text><g class=\"ans\"><line x1=\"55.0\" y1=\"128.6\" x2=\"225.0\" y2=\"81.4\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"140.0\" y=\"20.0\" class=\"lba\" text-anchor=\"middle\">average speed = total distance ÷ time</text><text x=\"140.0\" y=\"166.0\" class=\"lbr\" text-anchor=\"middle\">average velocity = displacement ÷ time</text></g></svg>",
+  "quick_check": {
+   "prompt": "A student runs one full lap of a 400 m track in 80 s and stops at the starting point. The average velocity is…",
+   "options": [
+    "0",
+    "5 m s⁻¹",
+    "0.2 m s⁻¹"
+   ],
+   "answer": "0",
+   "explanation": "Back at the start, so displacement = 0. The average SPEED is 400 ÷ 80 = 5 m s⁻¹."
+  }
+ },
+ {
+  "id": "mech-083",
+  "unit": "Mechanics",
+  "topic": "Motion",
+  "kind": "concept",
+  "question": "An s–t graph is a curve. How do you find the velocity at one instant?",
+  "answer": "Draw the tangent to the curve at that instant. The slope of the tangent is the instantaneous velocity.",
+  "term_zh": "瞬時速度",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"40.0\" y1=\"150.0\" x2=\"262.0\" y2=\"150.0\" class=\"ax\" marker-end=\"url(#ah)\"/><line x1=\"40.0\" y1=\"150.0\" x2=\"40.0\" y2=\"18.0\" class=\"ax\" marker-end=\"url(#ah)\"/><text x=\"50.0\" y=\"18.0\" class=\"lb\" text-anchor=\"start\">s / m</text><text x=\"262.0\" y=\"168.0\" class=\"lb\" text-anchor=\"end\">t / s</text><polyline points=\"40.0,150.0 45.0,149.9 50.0,149.7 55.0,149.4 60.0,148.9 65.0,148.3 70.0,147.5 75.0,146.6 80.0,145.6 85.0,144.4 90.0,143.1 95.0,141.7 100.0,140.1 105.0,138.4 110.0,136.5 115.0,134.5 120.0,132.4 125.0,130.1 130.0,127.7 135.0,125.2 140.0,122.5 145.0,119.7 150.0,116.7 155.0,113.6 160.0,110.4 165.0,107.0 170.0,103.5 175.0,99.9 180.0,96.1 185.0,92.2 190.0,88.1 195.0,83.9 200.0,79.6 205.0,75.1 210.0,70.5 215.0,65.8 220.0,60.9 225.0,55.9 230.0,50.7 235.0,45.4 240.0,40.0\" class=\"ln\"/><g class=\"ans\"><line x1=\"100.0\" y1=\"150.0\" x2=\"235.0\" y2=\"60.9\" class=\"lnr\"/><text x=\"60.0\" y=\"40.0\" class=\"lbr\" text-anchor=\"start\">slope of tangent</text><text x=\"60.0\" y=\"55.0\" class=\"lbr\" text-anchor=\"start\">= velocity at P</text></g><circle cx=\"160.0\" cy=\"110.4\" r=\"4.5\" class=\"dot\"/><text x=\"170.0\" y=\"122.0\" class=\"lb\" text-anchor=\"start\">P</text></svg>",
+  "quick_check": {
+   "prompt": "The tangent to an s–t graph at t = 3 s passes through (1 s, 0 m) and (5 s, 20 m). The velocity at t = 3 s is…",
+   "options": [
+    "4 m s⁻¹",
+    "5 m s⁻¹",
+    "6.7 m s⁻¹"
+   ],
+   "answer": "5 m s⁻¹",
+   "explanation": "Slope of the tangent = (20 − 0) ÷ (5 − 1) = 5 m s⁻¹."
+  }
+ },
+ {
   "id": "mech-020",
   "unit": "Mechanics",
   "topic": "Force and Newton's laws",
@@ -1785,6 +1825,101 @@
   ]
  },
  {
+  "id": "mech-084",
+  "unit": "Mechanics",
+  "topic": "Force and Newton's laws",
+  "kind": "formula",
+  "question": "A force F acts at an angle θ above the horizontal. Write its horizontal and vertical components.",
+  "answer": "The component next to the angle θ uses cos; the component opposite θ uses sin.",
+  "term_zh": "力的分解",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"60.0\" y1=\"140.0\" x2=\"235.0\" y2=\"140.0\" class=\"dh\"/><line x1=\"60.0\" y1=\"140.0\" x2=\"182.9\" y2=\"54.0\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"190.9\" y=\"52.0\" class=\"lbp\" text-anchor=\"start\">F</text><path d=\"M90.0,140.0 A30,30 0 0 0 84.6,122.8\" class=\"dh2\"/><text x=\"102.0\" y=\"130.0\" class=\"lb\" text-anchor=\"middle\">θ</text><g class=\"ans\"><line x1=\"182.9\" y1=\"54.0\" x2=\"182.9\" y2=\"140.0\" class=\"dh\"/><line x1=\"60.0\" y1=\"54.0\" x2=\"182.9\" y2=\"54.0\" class=\"dh\"/><line x1=\"60.0\" y1=\"140.0\" x2=\"182.9\" y2=\"140.0\" class=\"fb\" marker-end=\"url(#mb)\"/><line x1=\"60.0\" y1=\"140.0\" x2=\"60.0\" y2=\"54.0\" class=\"fg\" marker-end=\"url(#mg)\"/><text x=\"121.4\" y=\"158.0\" class=\"lba\" text-anchor=\"middle\">F cos θ</text><text x=\"52.0\" y=\"97.0\" class=\"lbg\" text-anchor=\"end\">F sin θ</text></g></svg>",
+  "quick_check": {
+   "prompt": "A 10 N force acts at 30° above the horizontal. Its horizontal component is…",
+   "options": [
+    "5.0 N",
+    "8.7 N",
+    "10 N"
+   ],
+   "answer": "8.7 N",
+   "explanation": "10 cos 30° = 8.7 N. (10 sin 30° = 5.0 N is the vertical component.)"
+  },
+  "formula_html": "Horizontal: F<sub>x</sub> = F cos θ<br>Vertical: F<sub>y</sub> = F sin θ",
+  "formula_text": "Horizontal: Fx = F cos θ ; Vertical: Fy = F sin θ",
+  "given_on_formula_sheet": false,
+  "symbols": [
+   {
+    "symbol": "F",
+    "meaning": "force",
+    "unit": "N"
+   },
+   {
+    "symbol": "θ",
+    "meaning": "angle between the force and the horizontal",
+    "unit": "°"
+   }
+  ]
+ },
+ {
+  "id": "mech-085",
+  "unit": "Mechanics",
+  "topic": "Force and Newton's laws",
+  "kind": "concept",
+  "question": "A block on level ground is pulled by a force pointing upwards at an angle. Is the normal reaction equal to its weight?",
+  "answer": "No, it is smaller than the weight, because the vertical component of the pull supports part of the weight: N = mg − F sin θ.",
+  "term_zh": "法向反作用力",
+  "svg": "<svg viewBox=\"0 0 280 195\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"20.0\" y1=\"120.0\" x2=\"265.0\" y2=\"120.0\" class=\"ax\"/><rect x=\"90.0\" y=\"94.0\" width=\"70.0\" height=\"26.0\" class=\"blk\"/><line x1=\"125.0\" y1=\"107.0\" x2=\"125.0\" y2=\"181.0\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"133.0\" y=\"178.0\" class=\"lbr\" text-anchor=\"start\">mg</text><line x1=\"160.0\" y1=\"107.0\" x2=\"212.0\" y2=\"77.0\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"220.0\" y=\"76.0\" class=\"lbp\" text-anchor=\"start\">F</text><line x1=\"160.0\" y1=\"107.0\" x2=\"225.0\" y2=\"107.0\" class=\"dh\"/><path d=\"M186.0,107.0 A26,26 0 0 0 182.5,94.0\" class=\"dh2\"/><text x=\"196.0\" y=\"102.0\" class=\"lb\" text-anchor=\"middle\">θ</text><line x1=\"108.0\" y1=\"120.0\" x2=\"108.0\" y2=\"76.0\" class=\"fg\" marker-end=\"url(#mg)\"/><text x=\"100.0\" y=\"78.0\" class=\"lbg\" text-anchor=\"end\">N</text><g class=\"ans\"><line x1=\"212.0\" y1=\"107.0\" x2=\"212.0\" y2=\"77.0\" class=\"dh\"/><text x=\"219.0\" y=\"96.0\" class=\"lbp\" text-anchor=\"start\">F sin θ</text><text x=\"140.0\" y=\"24.0\" class=\"lb\" text-anchor=\"middle\">N + F sin θ = mg</text><text x=\"140.0\" y=\"42.0\" class=\"lbg\" text-anchor=\"middle\">so N is smaller than mg</text></g></svg>",
+  "quick_check": {
+   "prompt": "A 20 N block on level ground is pulled by a 10 N force at 30° above the horizontal. The normal reaction is…",
+   "options": [
+    "10 N",
+    "15 N",
+    "20 N"
+   ],
+   "answer": "15 N",
+   "explanation": "N = 20 − 10 sin 30° = 20 − 5 = 15 N."
+  }
+ },
+ {
+  "id": "mech-086",
+  "unit": "Mechanics",
+  "topic": "Force and Newton's laws",
+  "kind": "concept",
+  "question": "How do you draw a free-body diagram?",
+  "answer": "Draw ONE object on its own and show every force acting ON it. Leave out the forces it exerts on other objects.",
+  "term_zh": "隔離體圖",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"15.0\" y1=\"120.0\" x2=\"115.0\" y2=\"120.0\" class=\"ax\"/><line x1=\"25.0\" y1=\"120.0\" x2=\"25.0\" y2=\"160.0\" class=\"ax\"/><line x1=\"105.0\" y1=\"120.0\" x2=\"105.0\" y2=\"160.0\" class=\"ax\"/><rect x=\"40.0\" y=\"100.0\" width=\"50.0\" height=\"20.0\" class=\"blk\"/><text x=\"65.0\" y=\"92.0\" class=\"lb\" text-anchor=\"middle\">book</text><text x=\"65.0\" y=\"152.0\" class=\"lb\" text-anchor=\"middle\">table</text><g class=\"ans\"><rect x=\"170.0\" y=\"92.0\" width=\"60.0\" height=\"20.0\" class=\"blk\"/><line x1=\"200.0\" y1=\"102.0\" x2=\"200.0\" y2=\"152.0\" class=\"fr\" marker-end=\"url(#mr)\"/><line x1=\"184.0\" y1=\"112.0\" x2=\"184.0\" y2=\"62.0\" class=\"fg\" marker-end=\"url(#mg)\"/><text x=\"208.0\" y=\"150.0\" class=\"lbr\" text-anchor=\"start\">weight</text><text x=\"184.0\" y=\"54.0\" class=\"lbg\" text-anchor=\"middle\">normal reaction</text><text x=\"140.0\" y=\"20.0\" class=\"lba\" text-anchor=\"middle\">draw the book ALONE</text><text x=\"200.0\" y=\"174.0\" class=\"lbs\" text-anchor=\"middle\">only forces ON the book</text></g></svg>",
+  "quick_check": {
+   "prompt": "A book rests on a table. Which force must NOT appear on the free-body diagram of the BOOK?",
+   "options": [
+    "the weight of the book",
+    "the normal reaction from the table",
+    "the push of the book on the table"
+   ],
+   "answer": "the push of the book on the table",
+   "explanation": "That force acts on the table, not on the book."
+  }
+ },
+ {
+  "id": "mech-087",
+  "unit": "Mechanics",
+  "topic": "Force and Newton's laws",
+  "kind": "concept",
+  "question": "Two blocks joined by a light string are pulled along a smooth floor. How do you find the tension in the string?",
+  "answer": "First treat both blocks as one object to find a. Then use F = ma on one block alone to find the tension.",
+  "term_zh": "連接物體的張力",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"15.0\" y1=\"130.0\" x2=\"268.0\" y2=\"130.0\" class=\"ax\"/><rect x=\"40.0\" y=\"98.0\" width=\"50.0\" height=\"32.0\" class=\"blk\"/><rect x=\"150.0\" y=\"98.0\" width=\"58.0\" height=\"32.0\" class=\"blk\"/><text x=\"65.0\" y=\"119.0\" class=\"lb\" text-anchor=\"middle\">2 kg</text><text x=\"179.0\" y=\"119.0\" class=\"lb\" text-anchor=\"middle\">3 kg</text><line x1=\"90.0\" y1=\"112.0\" x2=\"150.0\" y2=\"112.0\" class=\"ax\"/><line x1=\"208.0\" y1=\"112.0\" x2=\"256.0\" y2=\"112.0\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"252.0\" y=\"102.0\" class=\"lb\" text-anchor=\"middle\">10 N</text><g class=\"ans\"><line x1=\"90.0\" y1=\"112.0\" x2=\"114.0\" y2=\"112.0\" class=\"fg\" marker-end=\"url(#mg)\"/><line x1=\"150.0\" y1=\"112.0\" x2=\"126.0\" y2=\"112.0\" class=\"fg\" marker-end=\"url(#mg)\"/><text x=\"120.0\" y=\"100.0\" class=\"lbg\" text-anchor=\"middle\">T</text><text x=\"140.0\" y=\"24.0\" class=\"lbp\" text-anchor=\"middle\">whole system: F = (total mass) × a</text><text x=\"140.0\" y=\"42.0\" class=\"lbg\" text-anchor=\"middle\">back block alone: T = 2 × a</text></g><text x=\"140.0\" y=\"154.0\" class=\"lbs\" text-anchor=\"middle\">smooth floor</text></svg>",
+  "quick_check": {
+   "prompt": "A 10 N force pulls a 3 kg block, which pulls a 2 kg block behind it by a light string on a smooth floor. The tension in the string is…",
+   "options": [
+    "4 N",
+    "6 N",
+    "10 N"
+   ],
+   "answer": "4 N",
+   "explanation": "a = 10 ÷ (3 + 2) = 2 m s⁻². For the 2 kg block: T = 2 × 2 = 4 N."
+  }
+ },
+ {
   "id": "mech-034",
   "unit": "Mechanics",
   "topic": "Moments and equilibrium",
@@ -1917,6 +2052,81 @@
     "unit": "m"
    }
   ]
+ },
+ {
+  "id": "mech-088",
+  "unit": "Mechanics",
+  "topic": "Moments and equilibrium",
+  "kind": "concept",
+  "question": "What is a couple?",
+  "answer": "Two forces that are equal in size and opposite in direction, but do not act along the same line. The net force is zero, but there is a turning effect.",
+  "term_zh": "力偶",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><circle cx=\"140.0\" cy=\"92.0\" r=\"50.0\" class=\"mtr\"/><circle cx=\"140.0\" cy=\"92.0\" r=\"3.0\" class=\"dot\"/><line x1=\"90.0\" y1=\"92.0\" x2=\"90.0\" y2=\"42.0\" class=\"fr\" marker-end=\"url(#mr)\"/><line x1=\"190.0\" y1=\"92.0\" x2=\"190.0\" y2=\"142.0\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"80.0\" y=\"48.0\" class=\"lbr\" text-anchor=\"end\">F</text><text x=\"200.0\" y=\"142.0\" class=\"lbr\" text-anchor=\"start\">F</text><g class=\"ans\"><path d=\"M121,81 A22,22 0 0 1 159,81\" class=\"fb\" marker-end=\"url(#mb)\"/><text x=\"140.0\" y=\"170.0\" class=\"lba\" text-anchor=\"middle\">net force = 0, but it turns</text></g></svg>",
+  "quick_check": {
+   "prompt": "A couple acts on an object at rest. The object will start to…",
+   "options": [
+    "turn, with its centre of gravity staying still",
+    "move in a straight line without turning",
+    "stay at rest"
+   ],
+   "answer": "turn, with its centre of gravity staying still",
+   "explanation": "Net force = 0, so the centre of gravity does not accelerate. The net moment is not zero, so the object turns."
+  }
+ },
+ {
+  "id": "mech-089",
+  "unit": "Mechanics",
+  "topic": "Moments and equilibrium",
+  "kind": "formula",
+  "question": "Write the formula for the moment of a couple.",
+  "answer": "F is only ONE of the two forces, and d is the perpendicular distance between them.",
+  "term_zh": "力偶的力矩",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><rect x=\"70.0\" y=\"88.0\" width=\"140.0\" height=\"10.0\" class=\"blk\"/><line x1=\"70.0\" y1=\"93.0\" x2=\"70.0\" y2=\"38.0\" class=\"fr\" marker-end=\"url(#mr)\"/><line x1=\"210.0\" y1=\"93.0\" x2=\"210.0\" y2=\"148.0\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"60.0\" y=\"46.0\" class=\"lbr\" text-anchor=\"end\">F</text><text x=\"220.0\" y=\"146.0\" class=\"lbr\" text-anchor=\"start\">F</text><line x1=\"70.0\" y1=\"98.0\" x2=\"70.0\" y2=\"166.0\" class=\"dh\"/><line x1=\"210.0\" y1=\"148.0\" x2=\"210.0\" y2=\"166.0\" class=\"dh\"/><line x1=\"70\" y1=\"162\" x2=\"210\" y2=\"162\" class=\"ax\" marker-end=\"url(#ah)\" marker-start=\"url(#ah)\"/><text x=\"140.0\" y=\"156.0\" class=\"lb\" text-anchor=\"middle\">d</text><g class=\"ans\"><text x=\"140.0\" y=\"22.0\" class=\"lbr\" text-anchor=\"middle\">moment of couple = F × d</text></g></svg>",
+  "quick_check": {
+   "prompt": "A driver turns a steering wheel of diameter 0.4 m with two opposite 5 N forces at its rim, one on each side. The moment of the couple is…",
+   "options": [
+    "1 N m",
+    "2 N m",
+    "4 N m"
+   ],
+   "answer": "2 N m",
+   "explanation": "Moment = F × d = 5 × 0.4 = 2 N m. Use one force and the full distance between the two."
+  },
+  "formula_html": "moment of a couple = F × d",
+  "formula_text": "moment of a couple = F × d",
+  "given_on_formula_sheet": false,
+  "symbols": [
+   {
+    "symbol": "F",
+    "meaning": "size of ONE of the forces",
+    "unit": "N"
+   },
+   {
+    "symbol": "d",
+    "meaning": "perpendicular distance between the two forces",
+    "unit": "m"
+   }
+  ]
+ },
+ {
+  "id": "mech-090",
+  "unit": "Mechanics",
+  "topic": "Moments and equilibrium",
+  "kind": "concept",
+  "question": "How do you find the centre of gravity of an irregular card by experiment?",
+  "answer": "Hang the card freely from a pin and draw the vertical line shown by a plumb line. Repeat from another hole: the centre of gravity is where the two lines cross.",
+  "term_zh": "用實驗找出重心",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><polygon points=\"68.5,34.1 109.7,63.6 108.6,104.6 69.1,121.8 54.7,90.8 20.8,91.0 33.3,49.9\" class=\"blk\"/><line x1=\"70.0\" y1=\"44.0\" x2=\"70.0\" y2=\"140.0\" class=\"dh2\"/><circle cx=\"70.0\" cy=\"144.0\" r=\"5.0\" class=\"ob2\"/><circle cx=\"70.0\" cy=\"44.0\" r=\"3.5\" class=\"ob\"/><text x=\"80.0\" y=\"38.0\" class=\"lb\" text-anchor=\"start\">pin</text><text x=\"82.0\" y=\"150.0\" class=\"lb\" text-anchor=\"start\">plumb line</text><g class=\"ans\"><polygon points=\"172.3,106.2 171.1,55.6 204.6,31.8 242.1,53.1 225.9,83.2 246.5,110.2 206.1,124.9\" class=\"blk\"/><line x1=\"205.0\" y1=\"44.0\" x2=\"205.0\" y2=\"140.0\" class=\"dh2\"/><circle cx=\"205.0\" cy=\"144.0\" r=\"5.0\" class=\"ob2\"/><circle cx=\"205.0\" cy=\"44.0\" r=\"3.5\" class=\"ob\"/><line x1=\"179.4\" y1=\"99.1\" x2=\"222.9\" y2=\"66.3\" class=\"lnd\"/><circle cx=\"205.0\" cy=\"79.8\" r=\"4.5\" class=\"dot\"/><text x=\"214.0\" y=\"92.8\" class=\"lb\" text-anchor=\"start\">G</text><text x=\"70.0\" y=\"18.0\" class=\"lba\" text-anchor=\"middle\">1. draw the line</text><text x=\"205.0\" y=\"18.0\" class=\"lba\" text-anchor=\"middle\">2. hang from another hole</text><text x=\"140.0\" y=\"172.0\" class=\"lbs\" text-anchor=\"middle\">the lines cross at the centre of gravity G</text></g></svg>",
+  "quick_check": {
+   "prompt": "A card hangs freely from a pin and is at rest. Its centre of gravity is…",
+   "options": [
+    "at the pin",
+    "vertically below the pin",
+    "always at the middle of the card"
+   ],
+   "answer": "vertically below the pin",
+   "explanation": "Only then does the weight have no moment about the pin."
+  }
  },
  {
   "id": "mech-040",
@@ -2541,6 +2751,26 @@
   ]
  },
  {
+  "id": "mech-095",
+  "unit": "Mechanics",
+  "topic": "Momentum",
+  "kind": "concept",
+  "question": "Two objects collide. Use Newton's third law to explain why their total momentum is conserved.",
+  "answer": "They exert equal and opposite forces on each other for the same time, so their changes in momentum are equal and opposite. The total change is zero if there is no external net force.",
+  "term_zh": "動量守恆與牛頓第三定律",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><circle cx=\"112.0\" cy=\"92.0\" r=\"28.0\" class=\"blk\"/><circle cx=\"168.0\" cy=\"92.0\" r=\"28.0\" class=\"blk2\"/><text x=\"112.0\" y=\"82.0\" class=\"lb\" text-anchor=\"middle\">A</text><text x=\"168.0\" y=\"82.0\" class=\"lb\" text-anchor=\"middle\">B</text><g class=\"ans\"><line x1=\"140.0\" y1=\"96.0\" x2=\"72.0\" y2=\"96.0\" class=\"fb\" marker-end=\"url(#mb)\"/><line x1=\"140.0\" y1=\"96.0\" x2=\"208.0\" y2=\"96.0\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"66.0\" y=\"100.0\" class=\"lba\" text-anchor=\"end\">force on A</text><text x=\"214.0\" y=\"100.0\" class=\"lbr\" text-anchor=\"start\">force on B</text><text x=\"140.0\" y=\"24.0\" class=\"lb\" text-anchor=\"middle\">equal and opposite forces, same time</text><text x=\"140.0\" y=\"42.0\" class=\"lba\" text-anchor=\"middle\">→ equal and opposite momentum changes</text><text x=\"140.0\" y=\"150.0\" class=\"lb\" text-anchor=\"middle\">total change in momentum = 0</text></g></svg>",
+  "quick_check": {
+   "prompt": "Trolleys A and B collide with no external net force. The momentum of A changes by −6 kg m s⁻¹. The momentum of B changes by…",
+   "options": [
+    "−6 kg m s⁻¹",
+    "0",
+    "+6 kg m s⁻¹"
+   ],
+   "answer": "+6 kg m s⁻¹",
+   "explanation": "The two changes are equal and opposite, whatever the masses are."
+  }
+ },
+ {
   "id": "mech-062",
   "unit": "Mechanics",
   "topic": "Projectile motion",
@@ -2664,6 +2894,121 @@
     "unit": "s"
    }
   ]
+ },
+ {
+  "id": "mech-091",
+  "unit": "Mechanics",
+  "topic": "Projectile motion",
+  "kind": "formula",
+  "question": "An object is launched at speed u at an angle θ above the horizontal. Write the two components of its initial velocity.",
+  "answer": "The horizontal component stays constant. The vertical component changes because of gravity.",
+  "term_zh": "初速度的分量",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"15.0\" y1=\"150.0\" x2=\"268.0\" y2=\"150.0\" class=\"ax\"/><polyline points=\"35.0,150.0 40.4,143.8 45.8,137.8 51.1,132.2 56.5,126.9 61.9,122.0 67.2,117.3 72.6,113.0 78.0,109.0 83.4,105.3 88.8,102.0 94.1,98.9 99.5,96.2 104.9,93.8 110.2,91.7 115.6,89.9 121.0,88.5 126.4,87.4 131.8,86.6 137.1,86.1 142.5,85.9 147.9,86.1 153.2,86.6 158.6,87.4 164.0,88.5 169.4,89.9 174.8,91.7 180.1,93.8 185.5,96.2 190.9,98.9 196.2,102.0 201.6,105.3 207.0,109.0 212.4,113.0 217.8,117.3 223.1,122.0 228.5,126.9 233.9,132.2 239.2,137.8 244.6,143.8 250.0,150.0\" class=\"lnd\"/><line x1=\"35.0\" y1=\"150.0\" x2=\"96.1\" y2=\"77.2\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"102.1\" y=\"73.2\" class=\"lbp\" text-anchor=\"start\">u</text><path d=\"M59.0,150.0 A24,24 0 0 0 50.4,131.6\" class=\"dh2\"/><text x=\"69.0\" y=\"140.0\" class=\"lb\" text-anchor=\"middle\">θ</text><g class=\"ans\"><line x1=\"35.0\" y1=\"77.2\" x2=\"96.1\" y2=\"77.2\" class=\"dh\"/><line x1=\"96.1\" y1=\"150.0\" x2=\"96.1\" y2=\"77.2\" class=\"dh\"/><line x1=\"35.0\" y1=\"150.0\" x2=\"96.1\" y2=\"150.0\" class=\"fb\" marker-end=\"url(#mb)\"/><line x1=\"35.0\" y1=\"150.0\" x2=\"35.0\" y2=\"77.2\" class=\"fg\" marker-end=\"url(#mg)\"/><text x=\"65.5\" y=\"175.0\" class=\"lba\" text-anchor=\"middle\">u cos θ</text><text x=\"35.0\" y=\"68.2\" class=\"lbg\" text-anchor=\"middle\">u sin θ</text></g></svg>",
+  "quick_check": {
+   "prompt": "A ball is kicked at 20 m s⁻¹ at 30° above the horizontal. The vertical component of its initial velocity is…",
+   "options": [
+    "10 m s⁻¹",
+    "17 m s⁻¹",
+    "20 m s⁻¹"
+   ],
+   "answer": "10 m s⁻¹",
+   "explanation": "20 sin 30° = 10 m s⁻¹. (20 cos 30° = 17 m s⁻¹ is the horizontal component.)"
+  },
+  "formula_html": "Horizontal: u<sub>x</sub> = u cos θ<br>Vertical: u<sub>y</sub> = u sin θ",
+  "formula_text": "Horizontal: ux = u cos θ ; Vertical: uy = u sin θ",
+  "given_on_formula_sheet": false,
+  "symbols": [
+   {
+    "symbol": "u",
+    "meaning": "launch speed",
+    "unit": "m s⁻¹"
+   },
+   {
+    "symbol": "θ",
+    "meaning": "angle above the horizontal",
+    "unit": "°"
+   }
+  ]
+ },
+ {
+  "id": "mech-092",
+  "unit": "Mechanics",
+  "topic": "Projectile motion",
+  "kind": "concept",
+  "question": "What is the shape of the path of a projectile, and why? Ignore air resistance.",
+  "answer": "A parabola, because the horizontal velocity is constant while the vertical motion has a constant downward acceleration g.",
+  "term_zh": "拋物線軌跡",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"15.0\" y1=\"150.0\" x2=\"268.0\" y2=\"150.0\" class=\"ax\"/><line x1=\"35.0\" y1=\"150.0\" x2=\"56.8\" y2=\"118.9\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"50.0\" y=\"106.0\" class=\"lbp\" text-anchor=\"end\">u</text><g class=\"ans\"><polyline points=\"35.0,150.0 40.1,142.9 45.2,136.1 50.4,129.7 55.5,123.7 60.6,118.0 65.8,112.7 70.9,107.7 76.0,103.2 81.1,98.9 86.2,95.1 91.4,91.6 96.5,88.5 101.6,85.8 106.8,83.4 111.9,81.4 117.0,79.7 122.1,78.5 127.2,77.5 132.4,77.0 137.5,76.8 142.6,77.0 147.8,77.5 152.9,78.5 158.0,79.7 163.1,81.4 168.2,83.4 173.4,85.8 178.5,88.5 183.6,91.6 188.8,95.1 193.9,98.9 199.0,103.2 204.1,107.7 209.2,112.7 214.4,118.0 219.5,123.7 224.6,129.7 229.8,136.1 234.9,142.9 240.0,150.0\" class=\"lnd\"/><line x1=\"69.2\" y1=\"109.3\" x2=\"69.2\" y2=\"150.0\" class=\"dh\"/><line x1=\"103.3\" y1=\"84.9\" x2=\"103.3\" y2=\"150.0\" class=\"dh\"/><line x1=\"137.5\" y1=\"76.8\" x2=\"137.5\" y2=\"150.0\" class=\"dh\"/><line x1=\"171.7\" y1=\"84.9\" x2=\"171.7\" y2=\"150.0\" class=\"dh\"/><line x1=\"205.8\" y1=\"109.3\" x2=\"205.8\" y2=\"150.0\" class=\"dh\"/><circle cx=\"69.2\" cy=\"109.3\" r=\"4.0\" class=\"ob\"/><circle cx=\"103.3\" cy=\"84.9\" r=\"4.0\" class=\"ob\"/><circle cx=\"137.5\" cy=\"76.8\" r=\"4.0\" class=\"ob\"/><circle cx=\"171.7\" cy=\"84.9\" r=\"4.0\" class=\"ob\"/><circle cx=\"205.8\" cy=\"109.3\" r=\"4.0\" class=\"ob\"/><circle cx=\"240.0\" cy=\"150.0\" r=\"4.0\" class=\"ob\"/><text x=\"140.0\" y=\"24.0\" class=\"lba\" text-anchor=\"middle\">a parabola</text><text x=\"140.0\" y=\"40.0\" class=\"lbs\" text-anchor=\"middle\">equal horizontal distances in equal times</text></g><circle cx=\"35.0\" cy=\"150.0\" r=\"4.0\" class=\"ob\"/></svg>",
+  "quick_check": {
+   "prompt": "A flash photo shows a projectile at equal time intervals. The HORIZONTAL distances between its positions are…",
+   "options": [
+    "equal",
+    "increasing",
+    "decreasing"
+   ],
+   "answer": "equal",
+   "explanation": "No horizontal force acts, so the horizontal velocity is constant."
+  }
+ },
+ {
+  "id": "mech-093",
+  "unit": "Mechanics",
+  "topic": "Projectile motion",
+  "kind": "formula",
+  "question": "An object is launched at an angle and lands at the SAME level. How do you find its time of flight?",
+  "answer": "Use the vertical motion only: put s = 0 in s = ut + ½at², with a = −g. The time to the highest point is half of this.",
+  "term_zh": "飛行時間",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"15.0\" y1=\"150.0\" x2=\"268.0\" y2=\"150.0\" class=\"ax\"/><polyline points=\"35.0,150.0 40.1,143.6 45.2,137.5 50.4,131.8 55.5,126.4 60.6,121.3 65.8,116.5 70.9,112.1 76.0,108.0 81.1,104.2 86.2,100.8 91.4,97.7 96.5,94.9 101.6,92.4 106.8,90.3 111.9,88.5 117.0,87.0 122.1,85.9 127.2,85.1 132.4,84.6 137.5,84.4 142.6,84.6 147.8,85.1 152.9,85.9 158.0,87.0 163.1,88.5 168.2,90.3 173.4,92.4 178.5,94.9 183.6,97.7 188.8,100.8 193.9,104.2 199.0,108.0 204.1,112.1 209.2,116.5 214.4,121.3 219.5,126.4 224.6,131.8 229.8,137.5 234.9,143.6 240.0,150.0\" class=\"lnd\"/><line x1=\"35.0\" y1=\"150.0\" x2=\"64.6\" y2=\"112.2\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"56.0\" y=\"108.0\" class=\"lbp\" text-anchor=\"end\">u</text><path d=\"M55.0,150.0 A20,20 0 0 0 47.3,134.2\" class=\"dh2\"/><text x=\"64.0\" y=\"143.0\" class=\"lb\" text-anchor=\"middle\">θ</text><circle cx=\"35.0\" cy=\"150.0\" r=\"4.5\" class=\"ob\"/><circle cx=\"240.0\" cy=\"150.0\" r=\"4.5\" class=\"ob\"/><circle cx=\"137.5\" cy=\"84.4\" r=\"4.5\" class=\"ob\"/><g class=\"ans\"><text x=\"137.5\" y=\"72.4\" class=\"lba\" text-anchor=\"middle\">top: vertical velocity = 0</text><text x=\"137.5\" y=\"56.4\" class=\"lbs\" text-anchor=\"middle\">half of the total time</text><text x=\"240.0\" y=\"172.0\" class=\"lbr\" text-anchor=\"middle\">sᵧ = 0</text></g></svg>",
+  "quick_check": {
+   "prompt": "A ball is launched from level ground with a vertical velocity component of 15 m s⁻¹. Its time of flight is about… (g = 9.81 m s⁻²)",
+   "options": [
+    "1.5 s",
+    "3.1 s",
+    "6.1 s"
+   ],
+   "answer": "3.1 s",
+   "explanation": "t = 2 × 15 ÷ 9.81 = 3.1 s. (1.5 s is only the time to the highest point.)"
+  },
+  "formula_html": "t = <span class=\"frac\"><span>2u sin θ</span><span>g</span></span>",
+  "formula_text": "t = 2u sin θ ÷ g",
+  "given_on_formula_sheet": false,
+  "symbols": [
+   {
+    "symbol": "t",
+    "meaning": "time of flight (same level)",
+    "unit": "s"
+   },
+   {
+    "symbol": "u sin θ",
+    "meaning": "vertical component of the initial velocity",
+    "unit": "m s⁻¹"
+   },
+   {
+    "symbol": "g",
+    "meaning": "acceleration due to gravity",
+    "unit": "m s⁻²"
+   }
+  ]
+ },
+ {
+  "id": "mech-094",
+  "unit": "Mechanics",
+  "topic": "Projectile motion",
+  "kind": "concept",
+  "question": "An object is launched at a fixed speed over level ground. Which launch angle gives the greatest range? Ignore air resistance.",
+  "answer": "45°. Two angles that add up to 90°, such as 30° and 60°, give the same range.",
+  "term_zh": "最大射程",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><line x1=\"12.0\" y1=\"152.0\" x2=\"270.0\" y2=\"152.0\" class=\"ax\"/><line x1=\"30.0\" y1=\"152.0\" x2=\"61.1\" y2=\"120.9\" class=\"fp\" marker-end=\"url(#mp)\"/><text x=\"42.0\" y=\"114.0\" class=\"lbp\" text-anchor=\"end\">u</text><g class=\"ans\"><polyline points=\"30.0,152.0 34.5,149.4 39.1,147.0 43.6,144.7 48.2,142.6 52.7,140.5 57.3,138.6 61.8,136.8 66.4,135.2 70.9,133.7 75.5,132.3 80.0,131.1 84.6,130.0 89.1,129.0 93.7,128.1 98.2,127.4 102.7,126.8 107.3,126.3 111.8,126.0 116.4,125.8 120.9,125.8 125.5,125.8 130.0,126.0 134.6,126.3 139.1,126.8 143.7,127.4 148.2,128.1 152.8,129.0 157.3,129.9 161.9,131.1 166.4,132.3 170.9,133.7 175.5,135.2 180.0,136.8 184.6,138.6 189.1,140.5 193.7,142.6 198.2,144.7 202.8,147.0 207.3,149.4 211.9,152.0\" class=\"lnd\"/><polyline points=\"30.0,152.0 34.5,144.3 39.1,137.0 43.6,130.1 48.2,123.7 52.7,117.5 57.3,111.8 61.8,106.5 66.4,101.6 70.9,97.1 75.5,92.9 80.0,89.2 84.6,85.9 89.1,82.9 93.7,80.3 98.2,78.2 102.7,76.4 107.3,75.0 111.8,74.0 116.4,73.4 120.9,73.3 125.5,73.4 130.0,74.0 134.6,75.0 139.1,76.4 143.7,78.2 148.2,80.3 152.8,82.9 157.3,85.8 161.9,89.2 166.4,92.9 170.9,97.1 175.5,101.6 180.0,106.5 184.6,111.8 189.1,117.5 193.7,123.7 198.2,130.1 202.8,137.0 207.3,144.3 211.9,152.0\" class=\"lnd\"/><polyline points=\"30.0,152.0 35.2,146.9 40.5,142.0 45.8,137.4 51.0,133.1 56.2,129.0 61.5,125.2 66.8,121.7 72.0,118.4 77.2,115.4 82.5,112.6 87.8,110.1 93.0,107.9 98.2,105.9 103.5,104.2 108.8,102.8 114.0,101.6 119.2,100.7 124.5,100.0 129.8,99.6 135.0,99.5 140.2,99.6 145.5,100.0 150.8,100.7 156.0,101.6 161.2,102.8 166.5,104.2 171.8,105.9 177.0,107.9 182.2,110.1 187.5,112.6 192.8,115.4 198.0,118.4 203.2,121.7 208.5,125.2 213.8,129.0 219.0,133.1 224.2,137.4 229.5,142.0 234.8,146.9 240.0,152.0\" class=\"lnr\"/><text x=\"121.0\" y=\"67.2\" class=\"lba\" text-anchor=\"middle\">60°</text><text x=\"135.0\" y=\"93.5\" class=\"lbr\" text-anchor=\"middle\">45°</text><text x=\"121.0\" y=\"140.8\" class=\"lba\" text-anchor=\"middle\">30°</text><text x=\"211.9\" y=\"169.0\" class=\"lbs\" text-anchor=\"middle\">30° and 60°</text><text x=\"246.0\" y=\"142.0\" class=\"lbr\" text-anchor=\"start\">45°</text><text x=\"140.0\" y=\"22.0\" class=\"lbr\" text-anchor=\"middle\">45° goes the farthest</text></g><circle cx=\"30.0\" cy=\"152.0\" r=\"4.0\" class=\"ob\"/></svg>",
+  "quick_check": {
+   "prompt": "Two balls are launched at the same speed over level ground, one at 20° and the other at angle X. They have the same range. X is…",
+   "options": [
+    "40°",
+    "45°",
+    "70°"
+   ],
+   "answer": "70°",
+   "explanation": "20° + 70° = 90°, so the ranges are equal. The ball at 70° stays in the air longer."
+  }
  },
  {
   "id": "mech-067",
@@ -3047,6 +3392,26 @@
     "unit": "m s⁻¹"
    }
   ]
+ },
+ {
+  "id": "mech-096",
+  "unit": "Mechanics",
+  "topic": "Circular motion and gravitation",
+  "kind": "concept",
+  "question": "What is gravitational field strength?",
+  "answer": "The gravitational force acting per unit mass: g = F ÷ m. Unit: N kg⁻¹, which is the same as m s⁻². It points towards the planet.",
+  "term_zh": "重力場強度",
+  "svg": "<svg viewBox=\"0 0 280 180\" role=\"img\" xmlns=\"http://www.w3.org/2000/svg\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"ah\"/></marker><marker id=\"mb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mb\"/></marker><marker id=\"mr\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mr\"/></marker><marker id=\"mg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mg\"/></marker><marker id=\"mp\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" class=\"mp\"/></marker></defs><circle cx=\"80.0\" cy=\"95.0\" r=\"46.0\" class=\"earth\"/><text x=\"80.0\" y=\"99.0\" class=\"lbw keep\" text-anchor=\"middle\">planet</text><circle cx=\"222.0\" cy=\"95.0\" r=\"8.0\" class=\"ob\"/><text x=\"222.0\" y=\"80.0\" class=\"lb\" text-anchor=\"middle\">m</text><line x1=\"214.0\" y1=\"95.0\" x2=\"150.0\" y2=\"95.0\" class=\"fr\" marker-end=\"url(#mr)\"/><text x=\"182.0\" y=\"85.0\" class=\"lbr\" text-anchor=\"middle\">F</text><g class=\"ans\"><text x=\"182.0\" y=\"122.0\" class=\"lba\" text-anchor=\"middle\">g = F ÷ m</text><text x=\"182.0\" y=\"138.0\" class=\"lbs\" text-anchor=\"middle\">towards the planet</text></g></svg>",
+  "quick_check": {
+   "prompt": "A 2 kg object has a weight of 7.4 N on the surface of Mars. The gravitational field strength there is…",
+   "options": [
+    "3.7 N kg⁻¹",
+    "9.81 N kg⁻¹",
+    "14.8 N kg⁻¹"
+   ],
+   "answer": "3.7 N kg⁻¹",
+   "explanation": "g = F ÷ m = 7.4 ÷ 2 = 3.7 N kg⁻¹."
+  }
  },
  {
   "id": "em-001",
